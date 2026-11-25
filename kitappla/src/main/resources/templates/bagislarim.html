@@ -54,7 +54,8 @@
           <form th:if="${d.donation.status.name() == 'CLOSED' and d.remaining > 0 and !d.donation.removedByAdmin}" th:action="@{'/bagis/' + ${d.id} + '/ac'}" method="post">
             <button class="btn btn-soft btn-sm" type="submit">Yeniden aç</button>
           </form>
-          <form th:if="${d.claimed == 0}" th:action="@{'/bagis/' + ${d.id} + '/sil'}" method="post">
+          <form th:if="${d.claimed == 0}" th:action="@{'/bagis/' + ${d.id} + '/sil'}" method="post"
+                onsubmit="return confirm('Bu bağış kalıcı olarak silinsin mi?')">
             <button class="btn btn-sm" type="submit"
                     style="background:var(--accent-soft);color:var(--accent)">Sil</button>
           </form>

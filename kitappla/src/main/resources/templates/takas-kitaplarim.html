@@ -92,7 +92,8 @@
           <button class="btn btn-soft btn-sm" type="submit"
                   th:text="${s.status.name() == 'OPEN'} ? 'Gizle' : 'Aç'">Gizle</button>
         </form>
-        <form th:action="@{'/takas/kitaplarim/' + ${s.id} + '/sil'}" method="post">
+        <form th:action="@{'/takas/kitaplarim/' + ${s.id} + '/sil'}" method="post"
+              onsubmit="return confirm('Bu kitap takas ilanlarından kaldırılsın mı?')">
           <button class="btn btn-sm" type="submit" style="background:var(--accent-soft);color:var(--accent)">Kaldır</button>
         </form>
       </div>
