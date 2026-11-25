@@ -259,6 +259,9 @@ class RequestServiceTest {
         requestService.thank(r.getId(), isteyen, "Sağ ol!");
         assertThat(notifications.findTop50ByUserOrderByCreatedAtDesc(karsilayan))
                 .extracting(Notification::getType).contains("request_delivered", "thank_you");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> requestService.thank(r.getId(), isteyen, "Tekrar"))
+                .hasMessageContaining("zaten gönderdin");
     }
 
     @Test

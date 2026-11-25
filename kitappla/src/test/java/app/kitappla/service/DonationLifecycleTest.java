@@ -106,6 +106,12 @@ class DonationLifecycleTest {
         donationService.thank(c.getId(), ogrenci, "Çok teşekkürler!");
         assertThat(notifications.findTop50ByUserOrderByCreatedAtDesc(donor))
                 .extracting(Notification::getType).contains("claim_delivered", "thank_you");
+
+        // Teşekkür bir kez gönderilir: tekrarı bağışçıya bildirim yağdırmasın
+        assertThatThrownBy(() -> donationService.thank(c.getId(), ogrenci, "Tekrar"))
+                .hasMessageContaining("zaten gönderdin");
+        assertThat(notifications.findTop50ByUserOrderByCreatedAtDesc(donor))
+                .filteredOn(n -> n.getType().equals("thank_you")).hasSize(1);
     }
 
     @Test

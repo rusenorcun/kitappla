@@ -35,6 +35,9 @@ public class Claim {
     private Instant shippedAt;
     private Instant deliveredAt;
 
+    /** Teşekkür notunun gönderildiği an; not bir kez gönderilir. */
+    private Instant thankedAt;
+
     @Column(nullable = false, updatable = false)
     @ColumnDefault("CURRENT_TIMESTAMP")
     private Instant createdAt = Instant.now();

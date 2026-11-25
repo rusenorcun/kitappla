@@ -33,6 +33,8 @@ public class DonationService {
     static final String NO_SHOW_KAPALI =
             "Bu kayıt gelinmedi bildirimiyle kapandı; kitap yeniden başkalarına açıldı.";
 
+    static final String ZATEN_TESEKKUR = "Bu kitap için teşekkür notunu zaten gönderdin.";
+
     static final String IPTAL_KAPALI =
             "Bu talep iptal edildi; kayıt kapandı.";
 
@@ -498,9 +500,14 @@ public class DonationService {
     /** Alıcı teslim sonrası bağışçıya teşekkür eder. */
     @Transactional
     public void thank(Long claimId, User receiver, String message) {
-        Claim c = claimOfReceiver(claimId, receiver);
+        // Kilitli okunur: aynı anda iki gönderim de "henüz teşekkür edilmedi" görmesin
+        Claim c = claimOfReceiverForUpdate(claimId, receiver);
         if (c.getStatus() != ClaimStatus.DELIVERED)
             throw new IllegalStateException("Teşekkür notu yalnızca teslim aldığın kitaplar için gönderilebilir.");
+        if (c.getThankedAt() != null)
+            throw new IllegalStateException(ZATEN_TESEKKUR);
+        c.setThankedAt(Instant.now());
+        claims.save(c);
         String note = (message == null || message.isBlank()) ? "" : " Notu: \"" + message.trim() + "\"";
         notifications.notify(c.getDonation().getDonor(), "thank_you",
                 receiver.getName() + ", \"" + c.getDonation().getBook().getTitle() + "\" bağışın için teşekkür etti." + note,
@@ -592,14 +599,6 @@ public class DonationService {
         Claim c = claims.findByIdWithDetailsForUpdate(claimId)
                 .orElseThrow(() -> new IllegalStateException("Teslimat kaydı bulunamadı."));
         if (!c.getDonation().getDonor().getId().equals(donor.getId()))
-            throw new IllegalStateException("Bu teslimat kaydı sana ait değil.");
-        return c;
-    }
-
-    private Claim claimOfReceiver(Long claimId, User receiver) {
-        Claim c = claims.findByIdWithDetails(claimId)
-                .orElseThrow(() -> new IllegalStateException("Teslimat kaydı bulunamadı."));
-        if (!c.getStudent().getId().equals(receiver.getId()))
             throw new IllegalStateException("Bu teslimat kaydı sana ait değil.");
         return c;
     }

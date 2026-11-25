@@ -387,10 +387,15 @@ public class RequestService {
     /** İsteği açan teşekkür eder. */
     @Transactional
     public void thank(Long requestId, User requester, String message) {
-        BookRequest r = ownRequest(requestId, requester);
+        // Kilitli okunur: aynı anda iki gönderim de "henüz teşekkür edilmedi" görmesin
+        BookRequest r = ownRequestForUpdate(requestId, requester);
         if (r.getStatus() != RequestStatus.DELIVERED)
             throw new IllegalStateException("Teşekkür notu yalnızca teslim aldığın kitaplar için gönderilebilir.");
         if (r.getFulfilledBy() == null) return;
+        if (r.getThankedAt() != null)
+            throw new IllegalStateException("Bu kitap için teşekkür notunu zaten gönderdin.");
+        r.setThankedAt(Instant.now());
+        requests.save(r);
         String note = (message == null || message.isBlank()) ? "" : " Notu: \"" + message.trim() + "\"";
         notifications.notify(r.getFulfilledBy(), "thank_you",
                 requester.getName() + ", \"" + r.getBook().getTitle() + "\" için teşekkür etti." + note,
@@ -407,14 +412,6 @@ public class RequestService {
         if (r.getStatus() != RequestStatus.OPEN)
             throw new IllegalStateException("Karşılanmış bir istek kaldırılamaz.");
         requests.delete(r);
-    }
-
-    private BookRequest ownRequest(Long id, User user) {
-        BookRequest r = requests.findByIdWithDetails(id)
-                .orElseThrow(() -> new IllegalStateException("İstek bulunamadı."));
-        if (!r.getStudent().getId().equals(user.getId()))
-            throw new IllegalStateException("Bu istek sana ait değil.");
-        return r;
     }
 
     private BookRequest ownRequestForUpdate(Long id, User user) {
