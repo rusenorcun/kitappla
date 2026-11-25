@@ -82,7 +82,7 @@
               th:action="@{'/teslimat/' + ${c.id} + '/teslim-aldim'}" method="post">
           <button class="btn btn-sage btn-sm" type="submit">Teslim aldım</button>
         </form>
-        <form th:if="${c.status.name() == 'DELIVERED'}" th:action="@{'/teslimat/' + ${c.id} + '/tesekkur'}" method="post"
+        <form th:if="${c.status.name() == 'DELIVERED' and c.thankedAt == null}" th:action="@{'/teslimat/' + ${c.id} + '/tesekkur'}" method="post"
               class="row gap-8">
           <input class="input" name="message" aria-label="Teşekkür notu" placeholder="Teşekkür notun (isteğe bağlı)"
                  style="padding:9px 12px;font-size:13px;width:260px"/>
