@@ -11,5 +11,7 @@ public record MyClaimDto(
         String createdAt,
         String arrangedAt,
         String shippedAt,
-        String deliveredAt
+        String deliveredAt,
+        /** Teşekkür notu gönderildi mi (bir kez gönderilir). */
+        boolean thanked
 ) {}

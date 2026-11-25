@@ -202,7 +202,8 @@ public final class ApiDtoMapper {
                 toIso(claim.getCreatedAt()),
                 toIso(claim.getMeeting() != null ? claim.getMeeting().getArrangedAt() : null),
                 toIso(claim.getShippedAt()),
-                toIso(claim.getDeliveredAt())
+                toIso(claim.getDeliveredAt()),
+                claim.getThankedAt() != null
         );
     }
 
@@ -222,7 +223,8 @@ public final class ApiDtoMapper {
                 fulfiller != null ? fulfiller.getInitials() : null,
                 toMeetingDto(request.getMeeting()),
                 conversationId,
-                toIso(request.getCreatedAt())
+                toIso(request.getCreatedAt()),
+                request.getThankedAt() != null
         );
     }
 

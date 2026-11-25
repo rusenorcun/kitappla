@@ -12,5 +12,7 @@ public record RequestDto(
         String fulfilledByInitials,
         MeetingDto meeting,
         Long conversationId,
-        String createdAt
+        String createdAt,
+        /** Teşekkür notu gönderildi mi (bir kez gönderilir). */
+        boolean thanked
 ) {}
