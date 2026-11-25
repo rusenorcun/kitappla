@@ -55,7 +55,9 @@ public class SecurityConfig {
     @Value("${spring.h2.console.enabled:false}")
     private boolean h2ConsoleEnabled;
 
-    @Value("${kitappla.security.remember-me.key:kitappla-super-secret-remember-me-key-change-in-prod}")
+    private static final String VARSAYILAN_REMEMBER_ME_KEY = "kitappla-super-secret-remember-me-key-change-in-prod";
+
+    @Value("${kitappla.security.remember-me.key:" + VARSAYILAN_REMEMBER_ME_KEY + "}")
     private String rememberMeKey;
 
     @Value("${kitappla.security.remember-me.validity-days:30}")
@@ -84,8 +86,19 @@ public class SecurityConfig {
     @Bean
     public KitapplaRememberMeServices rememberMeServices(AppUserDetailsService userDetailsService,
                                                          PersistentTokenRepository tokenRepository) {
+        // .env'de boş bırakılan KITAPPLA_REMEMBER_ME_KEY= satırı boş metin verir; boş anahtarla
+        // RememberMeServices kurulamaz ve uygulama açılmaz. Bu durumda varsayılana düşülür ve uyarılır.
+        String anahtar = rememberMeKey;
+        if (anahtar == null || anahtar.isBlank()) {
+            anahtar = VARSAYILAN_REMEMBER_ME_KEY;
+        }
+        if (anahtar.equals(VARSAYILAN_REMEMBER_ME_KEY) || anahtar.equals("kitappla-prod-secret-remember-me-key")) {
+            org.slf4j.LoggerFactory.getLogger(SecurityConfig.class).warn(
+                    "\"Beni hatırla\" anahtarı varsayılan değerde. KITAPPLA_REMEMBER_ME_KEY ortam değişkenine "
+                            + "uzun, rastgele bir değer verin.");
+        }
         KitapplaRememberMeServices services = new KitapplaRememberMeServices(
-                rememberMeKey, userDetailsService, tokenRepository);
+                anahtar, userDetailsService, tokenRepository);
         services.setTokenValiditySeconds(rememberMeValidityDays * 24 * 60 * 60);
         services.setUseSecureCookie(rememberMeSecure);
         return services;
@@ -215,8 +228,10 @@ public class SecurityConfig {
                 .deleteCookies("KITAPPLA_SESSION", KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME)
                 .permitAll()
             )
-            // H2 konsolu için (yalnızca dev)
-            .csrf(csrf -> csrf.ignoringRequestMatchers(new AntPathRequestMatcher("/h2/**")))
+            // H2 konsolu için (yalnızca dev): konsol kapalıyken (üretim) CSRF istisnası da eklenmez
+            .csrf(csrf -> {
+                if (h2ConsoleEnabled) csrf.ignoringRequestMatchers(new AntPathRequestMatcher("/h2/**"));
+            })
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
 
         return http.build();
