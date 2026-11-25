@@ -4,10 +4,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
 public record CreateDonationBody(
-        @NotBlank String title,
+        @NotBlank(message = "Kitap adı zorunludur.") String title,
         String author,
         String purchaseLink,
-        @Min(1) int quantity,
+        @Min(value = 1, message = "Adet en az 1 olmalı.") int quantity,
         String targetLevel,
         String source,
         String description,

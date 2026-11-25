@@ -145,8 +145,8 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ApiError> res = handler.handleValidation(ex, request);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody().code()).isEqualTo("VALIDATION_ERROR");
-        assertThat(res.getBody().message()).contains("email: Geçersiz e-posta");
-        assertThat(res.getBody().message()).contains("title: Başlık zorunludur");
+        assertThat(res.getBody().message()).contains("Geçersiz e-posta.");
+        assertThat(res.getBody().message()).contains("Başlık zorunludur.").doesNotContain("title:");
         assertThat(res.getBody().details()).containsEntry("email", "Geçersiz e-posta");
         assertThat(res.getBody().details()).containsEntry("title", "Başlık zorunludur");
     }
@@ -162,7 +162,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody().code()).isEqualTo("VALIDATION_ERROR");
-        assertThat(res.getBody().message()).contains("phone: Telefon formatı geçersiz");
+        assertThat(res.getBody().message()).isEqualTo("Telefon formatı geçersiz.");
     }
 
     @Test
@@ -180,7 +180,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody().code()).isEqualTo("VALIDATION_ERROR");
-        assertThat(res.getBody().message()).contains("quantity: en az 1 olmalıdır");
+        assertThat(res.getBody().message()).isEqualTo("en az 1 olmalıdır.");
         assertThat(res.getBody().details()).containsEntry("quantity", "en az 1 olmalıdır");
     }
 

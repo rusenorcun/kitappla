@@ -255,7 +255,7 @@ public class UserService {
         return users.save(u);
     }
 
-    /** Mevcut şifre doğrulanarak yeni şifre atar; mevcut oturumu koruyup diğer oturumları düşürür. */
+    /** Mevcut şifre doğrulanarak yeni şifre atar; bu dahil tüm açık oturumları düşürür. */
     @Transactional
     public void changePassword(User user, String currentPassword, String newPassword, String confirmPassword) {
         User u = users.findById(user.getId())
@@ -270,33 +270,14 @@ public class UserService {
         if (encoder.matches(newPassword, u.getPasswordHash()))
             throw new IllegalStateException("Yeni şifre eskisiyle aynı olamaz.");
 
-        String newHash = encoder.encode(newPassword);
-        u.setPasswordHash(newHash);
+        u.setPasswordHash(encoder.encode(newPassword));
         users.save(u);
-        user.setPasswordHash(newHash);
 
-        String currentSessionId = null;
-        var reqAttrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
-        if (reqAttrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
-            var session = servletAttrs.getRequest().getSession(false);
-            if (session != null) {
-                currentSessionId = session.getId();
-            }
-        }
-
-        var context = org.springframework.security.core.context.SecurityContextHolder.getContext();
-        var auth = context.getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof app.kitappla.security.AppUserDetails details
-                && details.getUser() != null && u.getId().equals(details.getUser().getId())) {
-            details.getUser().setPasswordHash(newHash);
-            var refreshed = new app.kitappla.security.AppUserDetails(u);
-            var newAuth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
-                    refreshed, auth.getCredentials(), refreshed.getAuthorities());
-            newAuth.setDetails(auth.getDetails());
-            context.setAuthentication(newAuth);
-        }
-
-        userSessions.expireOtherUserSessions(u.getId(), currentSessionId);
+        // Şifre değişince bu oturum dahil tüm oturumlar ve "beni hatırla" çerezleri düşer: ele geçirilmiş
+        // bir oturum, şifre değiştirildikten sonra açık kalmamalı. Web ve mobil istemci bu yüzden yeni
+        // şifreyle girişe yönlendirir. (Mevcut oturumu koruyan önceki hâli, oturumdaki kullanıcının
+        // şifre özetini de güncellediği için FreshPrincipalFilter'ın denetimini de etkisiz bırakıyordu.)
+        userSessions.expireUserSessions(u.getId());
 
         mail.send(u.getEmail(), "Şifren değiştirildi", "sifre-degisti",
                 Map.of("ad", u.getName()));

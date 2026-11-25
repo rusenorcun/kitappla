@@ -3,5 +3,5 @@ package app.kitappla.api.dto;
 import jakarta.validation.constraints.NotBlank;
 
 public record SwapStatusBody(
-        @NotBlank String status
+        @NotBlank(message = "Durum belirtilmelidir.") String status
 ) {}

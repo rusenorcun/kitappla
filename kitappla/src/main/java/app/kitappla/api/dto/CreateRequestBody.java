@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
  *                 (sunucu indirir); bağışta olduğu gibi {@code BookService.findOrCreate} doğrular.
  */
 public record CreateRequestBody(
-        @NotBlank String title,
+        @NotBlank(message = "Kitap adı zorunludur.") String title,
         String author,
         String purchaseLink,
         String description,

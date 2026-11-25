@@ -330,13 +330,18 @@ public class AdminService {
         return swapBooks.findByStatusWithDetails(SwapBookStatus.OPEN);
     }
 
-    /** Bağış ilanını yayından kaldırır; verilmiş talepler bozulmasın diye kayıt silinmez. */
+    /**
+     * Bağış ilanını yayından kaldırır; verilmiş talepler bozulmasın diye kayıt silinmez.
+     * Adedi dolduğu ya da bağışçı kapattığı için kapalı olan bağış da kaldırılabilir: detay
+     * sayfası doğrudan bağlantıyla açık kaldığı için uygunsuz içerik yine görünüyordu ve
+     * bağışçı ilanı yeniden açabiliyordu.
+     */
     @Transactional
     public void removeDonation(Long id, String reason) {
         Donation d = donations.findByIdWithDetailsForUpdate(id)
                 .orElseThrow(() -> new IllegalStateException("Bağış bulunamadı."));
-        if (d.getStatus() == DonationStatus.CLOSED)
-            throw new IllegalStateException("Bu bağış zaten kapalı.");
+        if (d.isRemovedByAdmin())
+            throw new IllegalStateException("Bu bağış zaten yayından kaldırılmış.");
 
         d.setStatus(DonationStatus.CLOSED);
         d.setRemovedByAdmin(true);

@@ -5,5 +5,5 @@ import jakarta.validation.constraints.NotBlank;
 public record ArrangeMeetingBody(
         Long pointId,
         String note,
-        @NotBlank String at
+        @NotBlank(message = "Buluşma saati zorunludur.") String at
 ) {}

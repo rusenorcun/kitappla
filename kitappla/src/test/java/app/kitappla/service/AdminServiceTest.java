@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AdminServiceTest {
 
     @Autowired AdminService admin;
+    @Autowired DonationService donationService;
     @Autowired NotificationService notifications;
     @Autowired UserRepository users;
     @Autowired BookRepository books;
@@ -282,7 +283,20 @@ class AdminServiceTest {
 
         assertThatThrownBy(() -> admin.removeDonation(d.getId(), null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("zaten kapalı");
+                .hasMessageContaining("zaten yayından kaldırılmış");
+    }
+
+    @Test
+    void bagisciKapattigiBagisDaYayindanKaldirilabilir() {
+        User donor = mk("kapatilmis");
+        Donation d = donation(donor, "Kapatılmış Kitap");
+        donationService.close(d.getId(), donor);
+
+        admin.removeDonation(d.getId(), "Uygunsuz kapak.");
+
+        assertThat(donations.findById(d.getId()).orElseThrow().isRemovedByAdmin()).isTrue();
+        assertThatThrownBy(() -> donationService.reopen(d.getId(), donor))
+                .hasMessageContaining("yönetim tarafından kaldırıldı");
     }
 
     @Test

@@ -93,7 +93,7 @@ public class ProfileApiController {
                 .body(ApiDtoMapper.toUserDto(updated));
     }
 
-    public record StudentConfirmationBody(@jakarta.validation.constraints.NotBlank String token) {}
+    public record StudentConfirmationBody(@jakarta.validation.constraints.NotBlank(message = "Doğrulama bağlantısı geçersiz.") String token) {}
 
     @PostMapping("/me/student/confirm")
     public ResponseEntity<UserDto> confirmStudent(@Valid @RequestBody StudentConfirmationBody body) {

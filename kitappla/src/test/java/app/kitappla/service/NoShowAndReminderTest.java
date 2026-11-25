@@ -170,6 +170,32 @@ class NoShowAndReminderTest {
     }
 
     @Test
+    void bagisciGelmezseAlicininKotaHakkiIadeEdilirVeYenidenAlabilir() {
+        User donor = mk("bgel1", false);
+        User alici = mk("bgel2", true);
+
+        long oncekiKota = quotas.quotaFor(alici).weeklyUsed();
+        Claim c = gecmisBulusma(donor, alici, 1);
+        assertThat(quotas.quotaFor(alici).weeklyUsed()).isEqualTo(oncekiKota + 1);
+
+        donationService.noShow(c.getId(), alici);
+
+        assertThat(claims.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(ClaimStatus.CANCELLED);
+        assertThat(quotas.quotaFor(alici).weeklyUsed())
+                .as("gelmeyen bağışçı yüzünden alıcının hakkı yanmamalı")
+                .isEqualTo(oncekiKota);
+        assertThat(users.findById(donor.getId()).orElseThrow().getNoShowCount()).isEqualTo(1);
+        assertThat(users.findById(alici.getId()).orElseThrow().getNoShowCount()).isZero();
+
+        // Bağış yeniden açıldı; alıcı aynı bağıştan tekrar alabilmeli
+        DonationView sonra = donationService.view(c.getDonation().getId()).orElseThrow();
+        assertThat(sonra.donation().getStatus()).isEqualTo(DonationStatus.OPEN);
+        assertThat(donationService.eligibility(sonra, alici).allowed()).isTrue();
+        Claim yeni = donationService.claim(sonra.getId(), alici);
+        assertThat(yeni.getStatus()).isEqualTo(ClaimStatus.MATCHED);
+    }
+
+    @Test
     void ayniKayitIkinciKezBildirilemez() {
         User donor = mk("iki1", false);
         User alici = mk("iki2", true);

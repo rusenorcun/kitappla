@@ -69,6 +69,19 @@ public class GlobalExceptionHandler {
         return true;
     }
 
+    /**
+     * İstemcinin kullanıcıya doğrudan gösterdiği metin: yalnızca (Türkçe) doğrulama mesajları, alan adları
+     * olmadan. "currentPassword: boş olamaz" gibi iç alan adları kullanıcıya gösterilmemeli; alan bazlı
+     * ayrıntı {@code details} içinde ayrıca döner. Aynı mesaj birden çok alanda geçerse bir kez yazılır.
+     */
+    static String kullaniciMesaji(Map<String, String> details) {
+        return details.values().stream()
+                .map(String::trim)
+                .distinct()
+                .map(m -> m.endsWith(".") || m.endsWith("!") || m.endsWith("?") ? m : m + ".")
+                .collect(Collectors.joining(" "));
+    }
+
     private String path(HttpServletRequest request) {
         return request != null ? request.getRequestURI() : null;
     }
@@ -137,9 +150,7 @@ public class GlobalExceptionHandler {
                     : "Geçersiz değer";
             details.put(fe.getField(), defaultMessage);
         }
-        String msg = details.entrySet().stream()
-                .map(e -> e.getKey() + ": " + e.getValue())
-                .collect(Collectors.joining(", "));
+        String msg = kullaniciMesaji(details);
         if (msg.isBlank()) msg = "Geçersiz form bilgisi.";
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError(msg, "VALIDATION_ERROR", path(request), details));
@@ -155,9 +166,7 @@ public class GlobalExceptionHandler {
                     : "Geçersiz değer";
             details.put(fe.getField(), defaultMessage);
         }
-        String msg = details.entrySet().stream()
-                .map(e -> e.getKey() + ": " + e.getValue())
-                .collect(Collectors.joining(", "));
+        String msg = kullaniciMesaji(details);
         if (msg.isBlank()) msg = "Geçersiz form parametresi.";
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError(msg, "VALIDATION_ERROR", path(request), details));
@@ -170,9 +179,7 @@ public class GlobalExceptionHandler {
         ex.getConstraintViolations().forEach(cv ->
                 details.put(cv.getPropertyPath() != null ? cv.getPropertyPath().toString() : "param", cv.getMessage())
         );
-        String msg = details.entrySet().stream()
-                .map(e -> e.getKey() + ": " + e.getValue())
-                .collect(Collectors.joining(", "));
+        String msg = kullaniciMesaji(details);
         if (msg.isBlank()) msg = "Doğrulama kısıtı ihlali.";
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError(msg, "VALIDATION_ERROR", path(request), details));

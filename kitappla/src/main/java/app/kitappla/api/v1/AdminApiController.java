@@ -159,8 +159,8 @@ public class AdminApiController {
     // ---------- Teslim Noktaları Yönetimi (CRUD) ----------
 
     public record PickupPointInputBody(
-            @NotBlank String campus,
-            @NotBlank String name,
+            @NotBlank(message = "Kampüs adı zorunludur.") String campus,
+            @NotBlank(message = "Nokta adı zorunludur.") String name,
             String description
     ) {}
 

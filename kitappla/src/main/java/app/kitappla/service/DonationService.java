@@ -34,7 +34,7 @@ public class DonationService {
             "Bu kayıt gelinmedi bildirimiyle kapandı; kitap yeniden başkalarına açıldı.";
 
     static final String IPTAL_KAPALI =
-            "Bu talep, taraflardan biri askıya alındığı için iptal edildi.";
+            "Bu talep iptal edildi; kayıt kapandı.";
 
     private final Features features;
     private final MeetingService meetings;
@@ -412,8 +412,9 @@ public class DonationService {
      * Karşı taraf buluşmaya gelmedi. Yalnızca buluşma saati geçtikten sonra ve
      * yalnızca alışverişin diğer tarafınca bildirilebilir.
      * <p>
-     * Kitap havuza geri döner (kalan adet hesabına dahil edilmez) ama alıcının
-     * kota hakkı yanar — aksi hâlde gelmemek, kotayı sıfırlamanın yolu olurdu.
+     * Kitap havuza geri döner (kalan adet hesabına dahil edilmez). Alıcı gelmediyse kota hakkı
+     * yanar (aksi hâlde gelmemek kotayı sıfırlamanın yolu olurdu); bağışçı gelmediyse talep iptal
+     * edilir ve alıcının hakkı iade edilir.
      */
     @Transactional
     public Claim noShow(Long claimId, User bildiren) {
@@ -440,7 +441,10 @@ public class DonationService {
         Donation d = donations.findByIdWithDetailsForUpdate(c.getDonation().getId())
                 .orElse(c.getDonation());
         boolean doluydu = dolduguIcinKapali(d);
-        c.setStatus(ClaimStatus.NO_SHOW);
+        // Alıcı gelmediyse kota hakkı yanar (NO_SHOW kotada sayılır). Bağışçı gelmediyse alıcı
+        // cezalandırılmaz: talep iptal edilir, kota hakkı iade olur ve aynı bağışı yeniden
+        // alabilir (istek akışında karşılayan gelmeyince isteğin yeniden açılmasıyla aynı ilke).
+        c.setStatus(bagisci ? ClaimStatus.NO_SHOW : ClaimStatus.CANCELLED);
         claims.save(c);
         conversations.findByKindAndRefId(ConversationKind.CLAIM, claimId).ifPresent(k -> {
             k.archive();
@@ -463,7 +467,9 @@ public class DonationService {
                         + "Tekrarlanırsa hesabın askıya alınabilir.",
                 bagisci ? "/aldiklarim" : "/bagislarim");
         notifications.notify(bildiren, "gelmedi_kayit",
-                "\"" + kitap + "\" için gelinmedi bildirimin kaydedildi. Kitap yeniden başkalarına açıldı.",
+                "\"" + kitap + "\" için gelinmedi bildirimin kaydedildi. "
+                        + (bagisci ? "Kitap yeniden başkalarına açıldı."
+                                   : "Talebin iptal edildi ve kota hakkın iade edildi."),
                 bagisci ? "/bagislarim" : "/aldiklarim");
         return c;
     }
