@@ -1,6 +1,7 @@
 package app.kitappla.api.v1;
 
 import app.kitappla.api.dto.*;
+import app.kitappla.api.error.ApiException;
 import app.kitappla.domain.School;
 import app.kitappla.domain.User;
 import app.kitappla.repo.UserRepository;
@@ -74,7 +75,10 @@ public class AuthApiController {
         String ip = request.getRemoteAddr();
 
         if (loginAttempts.isBlocked(email, ip)) {
-            throw new IllegalStateException("Çok fazla hatalı deneme. Hesabın 15 dakika kilitlendi.");
+            int dakika = loginAttempts.windowMinutes();
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
+                    "Çok fazla hatalı deneme. Hesabın " + dakika + " dakika kilitlendi.")
+                    .withHeader("Retry-After", String.valueOf(dakika * 60L));
         }
 
         User user = users.findByEmail(email).orElse(null);
@@ -85,11 +89,11 @@ public class AuthApiController {
         boolean dogru = passwordEncoder.matches(body.password(), hash);
         if (user == null || !dogru) {
             loginAttempts.recordFailure(email, ip);
-            throw new IllegalStateException("E-posta ya da şifre hatalı.");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "E-posta ya da şifre hatalı.");
         }
 
         if (user.isBlocked()) {
-            throw new IllegalStateException("Hesabın askıya alınmış.");
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_BLOCKED", "Hesabın askıya alınmış.");
         }
 
         loginAttempts.reset(email, ip);
@@ -105,6 +109,10 @@ public class AuthApiController {
                                           HttpServletRequest request,
                                           HttpServletResponse response) {
         School school = School.of(body.school());
+
+        if (users.findByEmail(UserService.normalizeEmail(body.email())).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Bu e-posta zaten kayıtlı.");
+        }
 
         User user = userService.register(
                 body.name(),

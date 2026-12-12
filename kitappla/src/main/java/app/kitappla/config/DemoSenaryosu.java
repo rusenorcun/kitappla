@@ -5,9 +5,12 @@ import app.kitappla.repo.*;
 import app.kitappla.service.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -55,6 +58,7 @@ public class DemoSenaryosu implements CommandLineRunner {
     private final JdbcTemplate jdbc;
 
     @Value("${kitappla.seed.demo:true}") private boolean demoVerisi;
+    @Autowired(required = false) private Environment environment;
 
     public DemoSenaryosu(UserRepository users, ClaimRepository claims, BookRequestRepository requests,
                          SwapOfferRepository offers, PickupPointRepository points,
@@ -229,8 +233,11 @@ public class DemoSenaryosu implements CommandLineRunner {
 
         log.info("Demo senaryosu hazır: {} teslimat, {} istek, {} takas teklifi.",
                 claims.count(), requests.count(), offers.count());
-        log.info("Deneme hesapları (şifre {}): ayse@ornek.com, elif@ornek.com, can@ornek.com, "
-                + "burak@ornek.com, zeynep@ornek.com, mert@ornek.com", SIFRE);
+        // Demo şifresi yalnızca prod dışı profillerde loglanır.
+        if (environment == null || !environment.acceptsProfiles(Profiles.of("prod"))) {
+            log.info("Deneme hesapları (şifre {}): ayse@ornek.com, elif@ornek.com, can@ornek.com, "
+                    + "burak@ornek.com, zeynep@ornek.com, mert@ornek.com", SIFRE);
+        }
         if (bekleyen == null || acik == null || burakKitabi == null) {
             log.debug("Senaryonun bazı parçaları kurulamadı; kalanlar yine de kullanılabilir.");
         }

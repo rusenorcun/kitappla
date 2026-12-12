@@ -37,20 +37,14 @@ public class ProfileApiController {
 
     @GetMapping("/me")
     public ResponseEntity<MeDto> getProfile() {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
         Quota quota = quotaService.quotaFor(user);
         return ResponseEntity.ok(ApiDtoMapper.toMeDto(user, quota));
     }
 
     @PutMapping("/me")
     public ResponseEntity<UserDto> updateProfile(@Valid @RequestBody ProfileUpdateBody body) {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
 
         School school = School.of(body.school());
 
@@ -62,10 +56,7 @@ public class ProfileApiController {
     /** Hesap e-postası doğrulama bağlantısını yeniden gönderir; bağlantı uygulamaya geri döner. */
     @PostMapping("/me/email-verification")
     public ResponseEntity<MessageDto> resendEmailVerification() {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
         userService.resendAccountVerification(user, true);
         return ResponseEntity.accepted()
                 .body(new MessageDto(user.getEmail() + " adresine doğrulama bağlantısı gönderildi."));
@@ -73,20 +64,14 @@ public class ProfileApiController {
 
     @PostMapping("/me/password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeBody body) {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
         userService.changePassword(user, body.currentPassword(), body.newPassword(), body.confirmPassword());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/me/student")
     public ResponseEntity<UserDto> verifyStudent(@Valid @RequestBody StudentEmailBody body) {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
         User updated = userService.verifyStudentEmail(user, body.email(), true);
         return ResponseEntity.ok()
                 .header("X-Student-Verification-Sent", Boolean.toString(updated.isStudentVerificationSent()))
@@ -97,8 +82,7 @@ public class ProfileApiController {
 
     @PostMapping("/me/student/confirm")
     public ResponseEntity<UserDto> confirmStudent(@Valid @RequestBody StudentConfirmationBody body) {
-        User user = CurrentUser.get();
-        if (user == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User user = CurrentUser.require();
         return ResponseEntity.ok(ApiDtoMapper.toUserDto(userService.confirmStudentEmail(user, body.token())));
     }
 
@@ -107,10 +91,7 @@ public class ProfileApiController {
             @RequestParam(required = false) String schoolLevel,
             @RequestParam(required = false) String documentNo,
             @RequestParam(required = false) MultipartFile document) {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
         if (!features.isDocument()) {
             throw new IllegalStateException("Öğrenci doğrulaması okul e-postasıyla yapılıyor.");
         }
@@ -131,10 +112,7 @@ public class ProfileApiController {
 
     @GetMapping("/quota")
     public ResponseEntity<QuotaDto> getQuota() {
-        User user = CurrentUser.get();
-        if (user == null) {
-            throw new IllegalStateException("Giriş yapmalısınız.");
-        }
+        User user = CurrentUser.require();
         Quota quota = quotaService.quotaFor(user);
         return ResponseEntity.ok(ApiDtoMapper.toQuotaDto(quota));
     }

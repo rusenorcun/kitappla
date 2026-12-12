@@ -18,6 +18,5 @@ public record CreateDonationBody(
     public CreateDonationBody {
         if (quantity < 1) quantity = 1;
         if (targetLevel == null || targetLevel.isBlank()) targetLevel = "HEPSI";
-        if (source == null || source.isBlank()) source = "OWN";
     }
 }

@@ -55,10 +55,23 @@ public class SecurityConfig {
     @Value("${spring.h2.console.enabled:false}")
     private boolean h2ConsoleEnabled;
 
-    private static final String VARSAYILAN_REMEMBER_ME_KEY = "kitappla-super-secret-remember-me-key-change-in-prod";
-
-    @Value("${kitappla.security.remember-me.key:" + VARSAYILAN_REMEMBER_ME_KEY + "}")
+    @Value("${kitappla.security.remember-me.key:}")
     private String rememberMeKey;
+
+    @Value("${kitappla.security.max-sessions:3}")
+    private int maxSessions;
+
+    @Value("${server.servlet.session.cookie.secure:false}")
+    private boolean oturumCerezSecure;
+
+    @Value("${server.servlet.session.cookie.name:KITAPPLA_SESSION}")
+    private String oturumCerezAdi;
+
+    private final org.springframework.core.env.Environment env;
+
+    public SecurityConfig(org.springframework.core.env.Environment env) {
+        this.env = env;
+    }
 
     @Value("${kitappla.security.remember-me.validity-days:30}")
     private int rememberMeValidityDays;
@@ -86,17 +99,11 @@ public class SecurityConfig {
     @Bean
     public KitapplaRememberMeServices rememberMeServices(AppUserDetailsService userDetailsService,
                                                          PersistentTokenRepository tokenRepository) {
-        // .env'de boş bırakılan KITAPPLA_REMEMBER_ME_KEY= satırı boş metin verir; boş anahtarla
-        // RememberMeServices kurulamaz ve uygulama açılmaz. Bu durumda varsayılana düşülür ve uyarılır.
-        String anahtar = rememberMeKey;
-        if (anahtar == null || anahtar.isBlank()) {
-            anahtar = VARSAYILAN_REMEMBER_ME_KEY;
-        }
-        if (anahtar.equals(VARSAYILAN_REMEMBER_ME_KEY) || anahtar.equals("kitappla-prod-secret-remember-me-key")) {
-            org.slf4j.LoggerFactory.getLogger(SecurityConfig.class).warn(
-                    "\"Beni hatırla\" anahtarı varsayılan değerde. KITAPPLA_REMEMBER_ME_KEY ortam değişkenine "
-                            + "uzun, rastgele bir değer verin.");
-        }
+        // Boş KITAPPLA_REMEMBER_ME_KEY= satırı geliştirmede varsayılana düşer (uyarıyla); üretimde
+        // (prod profili) zayıf/boş/kısa anahtarla uygulama açılmaz.
+        String anahtar = RememberMeAnahtari.coz(rememberMeKey,
+                env.acceptsProfiles(org.springframework.core.env.Profiles.of("prod")),
+                org.slf4j.LoggerFactory.getLogger(SecurityConfig.class));
         KitapplaRememberMeServices services = new KitapplaRememberMeServices(
                 anahtar, userDetailsService, tokenRepository);
         services.setTokenValiditySeconds(rememberMeValidityDays * 24 * 60 * 60);
@@ -118,7 +125,10 @@ public class SecurityConfig {
             .securityMatcher("/api/v1/**")
             .csrf(csrf -> csrf.csrfTokenRepository(apiCsrfTokenRepository))
             .sessionManagement(session -> session
-                .maximumSessions(-1)
+                // Mobil + web (+ ikinci cihaz) birlikte kullanımı bozulmasın diye 1 değil 3; yine de sınırsız
+                // oturum çalıntı kimlik bilgisiyle sessizce çoğalmasın. Aşan yeni girişte EN ESKİ oturum
+                // düşer (maxSessionsPreventsLogin=false: kullanıcı kilitlenmez).
+                .maximumSessions(maxSessions)
                 .sessionRegistry(sessionRegistry)
                 // Yönetici izleçten sonlandırdığında: yönlendirme ya da düz metin değil, uygulamanın anlayacağı
                 // 401 JSON (uygulama 401'de oturumu kapatır).
@@ -146,7 +156,12 @@ public class SecurityConfig {
                     response.setStatus(HttpStatus.FORBIDDEN.value());
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                    response.getWriter().write("{\"error\":\"Bu işlem için yetkiniz bulunmuyor.\",\"message\":\"Bu işlem için yetkiniz bulunmuyor.\",\"code\":\"FORBIDDEN\"}");
+                    // CSRF reddi, yetki reddinden ayrı kodla döner: istemci yalnızca bu durumda jeton yenileyip
+                    // isteği bir kez daha gönderir; iş kuralı kaynaklı 403'ler asla yeniden denenmez.
+                    boolean csrf = accessDeniedException instanceof org.springframework.security.web.csrf.CsrfException;
+                    String mesaj = csrf ? "Oturum doğrulaması yenilenmeli. Lütfen tekrar deneyin." : "Bu işlem için yetkiniz bulunmuyor.";
+                    String kod = csrf ? "CSRF_INVALID" : "FORBIDDEN";
+                    response.getWriter().write("{\"error\":\"" + mesaj + "\",\"message\":\"" + mesaj + "\",\"code\":\"" + kod + "\"}");
                 })
             )
             .authorizeHttpRequests(auth -> auth
@@ -183,7 +198,7 @@ public class SecurityConfig {
         http
             .requestCache(cache -> cache.requestCache(sayfaIstekleri))
             .sessionManagement(session -> session
-                .maximumSessions(-1)
+                .maximumSessions(maxSessions)
                 .sessionRegistry(sessionRegistry)
                 .expiredUrl("/login?oturum-doldu")
             )
@@ -225,7 +240,8 @@ public class SecurityConfig {
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/?cikis")
-                .deleteCookies("KITAPPLA_SESSION", KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME)
+                .addLogoutHandler(new OturumCerezleriniSil(oturumCerezSecure,
+                        oturumCerezAdi, KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME))
                 .permitAll()
             )
             // H2 konsolu için (yalnızca dev): konsol kapalıyken (üretim) CSRF istisnası da eklenmez

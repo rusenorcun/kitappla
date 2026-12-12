@@ -25,18 +25,18 @@
     <th:block th:if="${uygulama}">
       <div th:replace="~{fragments :: uygulamayaDon('sifre-sifirla?token=' + ${token}, 'Yeni şifreni KitAppLa uygulamasında belirle')}"></div>
     </th:block>
-    <p class="muted" style="margin:0 0 24px;font-weight:500">En az 6 karakterli yeni bir şifre seç.</p>
+    <p class="muted" style="margin:0 0 24px;font-weight:500">En az 8 karakterli, harf ve rakam içeren yeni bir şifre seç.</p>
     <form th:action="@{/sifre-sifirla}" method="post">
       <input type="hidden" name="token" th:value="${token}"/>
       <div class="field">
         <label class="label" for="newPassword">Yeni şifre</label>
         <input class="input" type="password" id="newPassword" name="newPassword" required
-               minlength="6" autofocus placeholder="••••••••"/>
+               minlength="8" autofocus placeholder="••••••••"/>
       </div>
       <div class="field">
         <label class="label" for="confirmPassword">Yeni şifre (tekrar)</label>
         <input class="input" type="password" id="confirmPassword" name="confirmPassword" required
-               minlength="6" placeholder="••••••••"/>
+               minlength="8" placeholder="••••••••"/>
       </div>
       <button class="btn btn-primary btn-block" type="submit">Şifreyi güncelle</button>
     </form>

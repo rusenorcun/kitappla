@@ -126,8 +126,7 @@ public class AdminApiController {
 
     @PostMapping("/users/{id}/block")
     public ResponseEntity<Void> toggleBlockUser(@PathVariable Long id) {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
 
         User target = adminService.findUser(id)
                 .orElseThrow(() -> new IllegalStateException("Kullanıcı bulunamadı."));
@@ -139,8 +138,7 @@ public class AdminApiController {
 
     @PostMapping("/users/{id}/role")
     public ResponseEntity<UserDto> toggleUserAdminRole(@PathVariable Long id, @RequestBody(required = false) SetAdminRoleBody body) {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
         User target = adminService.findUser(id)
                 .orElseThrow(() -> new IllegalStateException("Kullanıcı bulunamadı."));
         boolean makeAdmin = body != null && body.admin() != null ? body.admin() : !target.isAdmin();
@@ -150,8 +148,7 @@ public class AdminApiController {
 
     @DeleteMapping("/users/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
         adminService.deleteUser(admin, id);
         return ResponseEntity.noContent().build();
     }
@@ -198,8 +195,7 @@ public class AdminApiController {
 
     @GetMapping("/content")
     public ResponseEntity<AdminContentDto> getContent() {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
 
         List<DonationDto> donations = adminService.openDonationViews().stream()
                 .map(v -> ApiDtoMapper.toDonationDto(v, null))
@@ -248,8 +244,7 @@ public class AdminApiController {
 
     @GetMapping("/reports/{id}")
     public ResponseEntity<AdminReportDetailDto> getReportDetail(@PathVariable Long id) {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
 
         Report r = reportService.find(id)
                 .orElseThrow(() -> new IllegalStateException("Şikâyet bulunamadı."));
@@ -347,8 +342,7 @@ public class AdminApiController {
 
     @PostMapping("/reports/{id}/messages")
     public ResponseEntity<ChatMessageDto> sendSupportMessage(@PathVariable Long id, @RequestBody SendMessageBody body) {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
         String text = body != null ? body.body() : null;
         if (text == null || text.isBlank()) throw new IllegalStateException("Mesaj boş olamaz.");
 
@@ -361,8 +355,7 @@ public class AdminApiController {
 
     @PostMapping("/reports/{id}/resolve")
     public ResponseEntity<Void> resolveReport(@PathVariable Long id, @RequestBody(required = false) ResolveReportBody body) {
-        User admin = CurrentUser.get();
-        if (admin == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User admin = CurrentUser.require();
         boolean actioned = body != null && body.actioned();
         String adminNote = body != null ? body.adminNote() : null;
         reportService.resolve(id, admin, actioned, adminNote);

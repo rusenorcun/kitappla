@@ -32,8 +32,7 @@ public class MessageApiController {
 
     @GetMapping
     public ResponseEntity<List<ConversationDto>> conversations() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<Conversation> list = messageService.mine(me);
         Map<Long, Long> okunmamis = messageService.unreadCounts(list, me);
@@ -47,8 +46,7 @@ public class MessageApiController {
 
     @GetMapping("/open/{kind}/{refId}")
     public ResponseEntity<ConversationDto> openConversation(@PathVariable String kind, @PathVariable Long refId) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         ConversationKind k = ConversationKind.valueOf(kind.trim().toUpperCase(java.util.Locale.ROOT));
         Conversation c = messageService.open(k, refId, me);
@@ -58,8 +56,7 @@ public class MessageApiController {
 
     @GetMapping("/{id}/messages")
     public ResponseEntity<List<ChatMessageDto>> messages(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Conversation c = messageService.require(id, me);
         messageService.markRead(c, me);
@@ -76,8 +73,7 @@ public class MessageApiController {
 
     @PostMapping("/{id}/messages")
     public ResponseEntity<ChatMessageDto> sendMessage(@PathVariable Long id, @Valid @RequestBody SendMessageBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Message m = messageService.send(id, me, body.body());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiDtoMapper.toChatMessageDto(m, me));

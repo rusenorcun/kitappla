@@ -99,8 +99,7 @@ public class UserService {
             throw new IllegalArgumentException("Ad, e-posta ve şifre zorunludur.");
         if (!EMAIL.matcher(email).matches())
             throw new IllegalArgumentException("Geçerli bir e-posta adresi girin.");
-        if (rawPassword.length() < 6)
-            throw new IllegalArgumentException("Şifre en az 6 karakter olmalıdır.");
+        PasswordPolicy.validate(rawPassword, email);
         if (users.existsByEmail(email))
             throw new IllegalArgumentException("Bu e-posta zaten kayıtlı.");
         if (isStudentEmail(email) && !okulAdresiniAyir(email, null))
@@ -263,8 +262,9 @@ public class UserService {
 
         if (currentPassword == null || !encoder.matches(currentPassword, u.getPasswordHash()))
             throw new IllegalStateException("Mevcut şifren hatalı.");
-        if (newPassword == null || newPassword.length() < 6)
-            throw new IllegalStateException("Yeni şifre en az 6 karakter olmalı.");
+        String ihlal = PasswordPolicy.violation(newPassword, u.getEmail());
+        if (ihlal != null)
+            throw new IllegalStateException(ihlal);
         if (!newPassword.equals(confirmPassword))
             throw new IllegalStateException("Yeni şifreler birbiriyle eşleşmiyor.");
         if (encoder.matches(newPassword, u.getPasswordHash()))

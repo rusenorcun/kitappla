@@ -46,8 +46,7 @@ public class SwapApiController {
 
     @GetMapping("/swap/my-books")
     public ResponseEntity<List<SwapListingDto>> myBooks() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<SwapBook> list = swapService.myBooks(me);
         List<SwapListingDto> dtos = list.stream().map(ApiDtoMapper::toSwapListingDto).toList();
@@ -56,8 +55,7 @@ public class SwapApiController {
 
     @PostMapping("/swap/books")
     public ResponseEntity<IdStatusDto> addSwapBook(@Valid @RequestBody CreateSwapBookBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Book book = bookService.findOrCreate(
                 body.title(),
@@ -75,8 +73,7 @@ public class SwapApiController {
 
     @PostMapping("/swap/books/{id}/status")
     public ResponseEntity<Void> setSwapBookStatus(@PathVariable Long id, @Valid @RequestBody SwapStatusBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         SwapBookStatus status = SwapBookStatus.valueOf(body.status().trim().toUpperCase(java.util.Locale.ROOT));
         swapService.setStatus(id, me, status);
@@ -85,16 +82,14 @@ public class SwapApiController {
 
     @DeleteMapping("/swap/books/{id}")
     public ResponseEntity<Void> removeSwapBook(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         swapService.removeBook(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/swap/books/{id}/to-donation")
     public ResponseEntity<IdStatusDto> moveToDonation(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         Donation d = swapService.moveToDonation(id, me, TargetLevel.HEPSI, null, null, null);
         return ResponseEntity.ok(new IdStatusDto(d.getId(), d.getStatus().name()));
     }
@@ -110,8 +105,7 @@ public class SwapApiController {
 
     @GetMapping("/swaps/incoming")
     public ResponseEntity<List<OfferDto>> incomingOffers() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<SwapOffer> list = swapService.incoming(me);
         return ResponseEntity.ok(toOfferDtos(list, me));
@@ -119,8 +113,7 @@ public class SwapApiController {
 
     @GetMapping("/swaps/outgoing")
     public ResponseEntity<List<OfferDto>> outgoingOffers() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<SwapOffer> list = swapService.outgoing(me);
         return ResponseEntity.ok(toOfferDtos(list, me));
@@ -128,8 +121,7 @@ public class SwapApiController {
 
     @PostMapping("/swaps")
     public ResponseEntity<IdStatusDto> createOffer(@Valid @RequestBody CreateOfferBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         SwapOffer offer = swapService.offer(body.targetBookId(), body.offeredBookId(), me, body.message());
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -138,8 +130,7 @@ public class SwapApiController {
 
     @PostMapping("/swaps/{id}/accept")
     public ResponseEntity<IdStatusDto> acceptOffer(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         SwapOffer offer = swapService.accept(id, me);
         return ResponseEntity.ok(new IdStatusDto(offer.getId(), offer.getStatus().name()));
@@ -147,32 +138,28 @@ public class SwapApiController {
 
     @PostMapping("/swaps/{id}/reject")
     public ResponseEntity<Void> rejectOffer(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         swapService.reject(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/swaps/{id}/cancel")
     public ResponseEntity<Void> cancelOffer(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         swapService.cancel(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping(path = {"/swaps/{id}/handover", "/swaps/{id}/ship"})
     public ResponseEntity<Void> handoverOffer(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         swapService.ship(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/swaps/{id}/meeting")
     public ResponseEntity<Void> arrangeMeeting(@PathVariable Long id, @Valid @RequestBody ArrangeMeetingBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Instant at = Instant.parse(body.at());
         MeetingRequest req = new MeetingRequest(body.pointId(), body.note(), at);
@@ -182,8 +169,7 @@ public class SwapApiController {
 
     @PostMapping("/swaps/{id}/no-show")
     public ResponseEntity<Void> noShow(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         swapService.noShow(id, me);
         return ResponseEntity.noContent().build();
     }

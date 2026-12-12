@@ -120,7 +120,7 @@ class PasswordResetTest {
         String jeton = sonJeton();
 
         assertThatThrownBy(() -> service.reset(jeton, "kisa", "kisa"))
-                .hasMessageContaining("en az 6 karakter");
+                .hasMessageContaining("en az 8 karakter");
         assertThatThrownBy(() -> service.reset(jeton, "yenisifre1", "baskasey2"))
                 .hasMessageContaining("eşleşmiyor");
 

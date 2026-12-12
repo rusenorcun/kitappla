@@ -88,15 +88,67 @@ class AuthApiTest {
     }
 
     @Test
-    void login_invalid_password_returns_400() throws Exception {
+    void login_invalid_password_returns_401() throws Exception {
         LoginBody body = new LoginBody(testUser.getEmail(), "wrong-password");
 
         mvc.perform(post("/api/v1/auth/login")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(body)))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
                 .andExpect(jsonPath("$.error").value("E-posta ya da şifre hatalı."));
+    }
+
+    @Test
+    void login_blocked_account_returns_403() throws Exception {
+        testUser.setBlocked(true);
+        users.save(testUser);
+
+        mvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(new LoginBody(testUser.getEmail(), rawPassword))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_BLOCKED"));
+    }
+
+    @Test
+    void login_after_too_many_failures_returns_429_with_retry_after() throws Exception {
+        // Eşik e-posta başına 8; IP sayacını diğer testlere taşırmamak için sonunda sıfırlanır.
+        for (int i = 0; i < 8; i++) loginAttempts.recordFailure(testUser.getEmail(), "127.0.0.1");
+        try {
+            mvc.perform(post("/api/v1/auth/login")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(mapper.writeValueAsString(new LoginBody(testUser.getEmail(), rawPassword))))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().exists("Retry-After"))
+                    .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
+        } finally {
+            loginAttempts.reset(testUser.getEmail(), "127.0.0.1");
+        }
+    }
+
+    @Test
+    void register_duplicate_email_returns_409() throws Exception {
+        RegisterBody body = new RegisterBody("Aynı Üye", testUser.getEmail(), "secret123", null, null, null, null);
+
+        mvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(body)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
+    }
+
+    @Test
+    void missing_csrf_token_returns_403_with_csrf_code() throws Exception {
+        mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(new LoginBody(testUser.getEmail(), rawPassword))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
     }
 
     @Test

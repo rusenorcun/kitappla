@@ -25,8 +25,7 @@ public class NotificationApiController {
 
     @GetMapping
     public ResponseEntity<NotificationsResponse> getNotifications() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<Notification> list = notificationService.latest(me);
         long unread = notificationService.unreadCount(me);
@@ -37,8 +36,7 @@ public class NotificationApiController {
 
     @PostMapping("/read-all")
     public ResponseEntity<Map<String, Integer>> readAll() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         int count = notificationService.markAllRead(me);
         return ResponseEntity.ok(Map.of("updated", count));
@@ -46,8 +44,7 @@ public class NotificationApiController {
 
     @PostMapping("/{id}/read")
     public ResponseEntity<Void> readOne(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         notificationService.markRead(me, id);
         return ResponseEntity.noContent().build();

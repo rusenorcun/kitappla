@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Başarısız giriş denemelerini kayan pencerede sayar; kaba kuvvet denemelerini ve password spraying saldırılarını engeller.
@@ -17,6 +19,10 @@ import java.util.Locale;
  */
 @Service
 public class LoginAttemptService {
+
+    private static final Logger log = LoggerFactory.getLogger(LoginAttemptService.class);
+    /** Bu sayıdan itibaren (ve eşik dolduğunda) tekrarlanan başarısız girişler WARN olarak günlüğe yazılır. */
+    private static final int UYARI_ESIGI = 3;
 
     private final int maxAttempts;
     private final int maxAttemptsIp;
@@ -62,8 +68,29 @@ public class LoginAttemptService {
 
     /** Başarısız denemeyi hem e-posta+IP hem de yalnız-IP sayacına kaydeder. */
     public void recordFailure(String email, String ip) {
-        recordFailure(key(email, ip));
-        recordFailureForKey(ipKey(ip));
+        int emailSayisi = recordFailureForKey(key(email, ip));
+        int ipSayisi = recordFailureForKey(ipKey(ip));
+        if (emailSayisi >= UYARI_ESIGI || ipSayisi >= UYARI_ESIGI) {
+            log.warn("Tekrarlanan başarısız giriş: hesap={} ip={} hesapDeneme={}/{} ipDeneme={}/{}{}",
+                    maskEmail(email), ip, emailSayisi, maxAttempts, ipSayisi, maxAttemptsIp,
+                    (emailSayisi >= maxAttempts || ipSayisi >= maxAttemptsIp) ? " KİLİTLENDİ" : "");
+        } else {
+            log.info("Başarısız giriş: hesap={} ip={}", maskEmail(email), ip);
+        }
+    }
+
+    /** Günlük için e-postayı maskeler: "ayse.yilmaz@okul.edu.tr" -> "ay***@o***.tr". Düz e-posta asla yazılmaz. */
+    public static String maskEmail(String email) {
+        if (email == null || email.isBlank()) return "?";
+        String e = email.trim().replaceAll("\\p{Cntrl}", "");
+        int at = e.indexOf("@");
+        if (at <= 0) return e.substring(0, Math.min(1, e.length())) + "***";
+        String yerel = e.substring(0, at);
+        String alan = e.substring(at + 1);
+        int nokta = alan.lastIndexOf(".");
+        String uzanti = nokta >= 0 ? alan.substring(nokta) : "";
+        return yerel.substring(0, Math.min(2, yerel.length())) + "***@"
+                + alan.substring(0, Math.min(1, alan.length())) + "***" + uzanti;
     }
 
     /** Başarısız denemeyi tekil anahtara kaydeder (thread-safe). */
@@ -124,8 +151,9 @@ public class LoginAttemptService {
         }
     }
 
-    private void recordFailureForKey(String k) {
-        if (k == null) return;
+    private int recordFailureForKey(String k) {
+        if (k == null) return 0;
+        int[] sayi = new int[1];
         failures.asMap().compute(k, (key, hits) -> {
             if (hits == null) {
                 hits = new ArrayDeque<>();
@@ -137,7 +165,9 @@ public class LoginAttemptService {
                 }
                 hits.addLast(Instant.now());
             }
+            sayi[0] = hits.size();
             return hits;
         });
+        return sayi[0];
     }
 }

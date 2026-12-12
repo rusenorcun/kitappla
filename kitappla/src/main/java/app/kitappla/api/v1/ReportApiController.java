@@ -35,8 +35,7 @@ public class ReportApiController {
      */
     @GetMapping
     public ResponseEntity<java.util.List<MyReportDto>> mine() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         java.util.List<app.kitappla.domain.Report> raporlar = reportService.mine(me);
         java.util.Map<Long, Long> sohbetler = messageService.conversationIds(ConversationKind.REPORT,
@@ -50,8 +49,7 @@ public class ReportApiController {
     public ResponseEntity<Void> report(@PathVariable String kind,
                                        @PathVariable Long refId,
                                        @Valid @RequestBody ReportBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         ReportKind reportKind = ReportKind.of(kind);
         if (reportKind == null) {

@@ -91,7 +91,7 @@ class ProfileServiceTest {
                 .hasMessageContaining("eşleşmiyor");
         assertThatThrownBy(() -> userService.changePassword(u, "sifre123", "123", "123"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("en az 6");
+                .hasMessageContaining("en az 8");
         assertThatThrownBy(() -> userService.changePassword(u, "sifre123", "sifre123", "sifre123"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("eskisiyle aynı");

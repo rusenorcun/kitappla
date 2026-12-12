@@ -90,8 +90,8 @@ class AuthContractTest extends ContractTestBase {
     }
 
     @Test
-    @DisplayName("POST /api/v1/auth/register - Mükerrer e-posta ile kayıtta 400 döner")
-    void register_duplicateEmail_returns400() throws Exception {
+    @DisplayName("POST /api/v1/auth/register - Mükerrer e-posta ile kayıtta 409 döner")
+    void register_duplicateEmail_returns409() throws Exception {
         AuthUser user1 = registerNewUser("İlk Kullanıcı", "dup");
 
         MockHttpSession session = new MockHttpSession();
@@ -109,10 +109,10 @@ class AuthContractTest extends ContractTestBase {
                         .header(csrf.headerName(), csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(body)))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isConflict())
                 .andReturn();
 
-        assertApiError(res, 400, "Bu e-posta zaten kayıtlı", null);
+        assertApiError(res, 409, "Bu e-posta zaten kayıtlı", "EMAIL_TAKEN");
     }
 
     @Test
@@ -146,8 +146,8 @@ class AuthContractTest extends ContractTestBase {
     }
 
     @Test
-    @DisplayName("POST /api/v1/auth/login - Hatalı şifre 400 döner")
-    void login_wrongPassword_returns400() throws Exception {
+    @DisplayName("POST /api/v1/auth/login - Hatalı şifre 401 döner")
+    void login_wrongPassword_returns401() throws Exception {
         AuthUser user = registerNewUser("Şifre Test", "pwd");
 
         MockHttpSession session = new MockHttpSession();
@@ -160,10 +160,10 @@ class AuthContractTest extends ContractTestBase {
                         .header(csrf.headerName(), csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(body)))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnauthorized())
                 .andReturn();
 
-        assertApiError(res, 400, "E-posta ya da şifre hatalı", null);
+        assertApiError(res, 401, "E-posta ya da şifre hatalı", "INVALID_CREDENTIALS");
     }
 
     @Test

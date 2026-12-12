@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -96,6 +97,21 @@ class DonationApiTest {
     }
 
     @Test
+    void create_donation_with_unknown_source_returns_400_with_field_detail() throws Exception {
+        CreateDonationBody body = new CreateDonationBody("Kitap", "Yazar", null, 1, "HEPSI", "NOPE",
+                null, null, null, null);
+
+        mvc.perform(post("/api/v1/donations")
+                        .with(csrf())
+                        .with(user(as(donor)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.details.source").exists());
+    }
+
+    @Test
     void create_donation_and_claim_flow() throws Exception {
         CreateDonationBody createBody = new CreateDonationBody(
                 "Yeni Bağışlanan Kitap",
@@ -121,6 +137,7 @@ class DonationApiTest {
                 .andReturn();
 
         long donationId = mapper.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
+        assertThat(createResult.getResponse().getHeader("Location")).isEqualTo("/api/v1/donations/" + donationId);
 
         // Student claims donation
         MvcResult claimResult = mvc.perform(post("/api/v1/donations/" + donationId + "/claim")

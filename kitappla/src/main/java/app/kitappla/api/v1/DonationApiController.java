@@ -4,6 +4,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import java.util.Map;
 import app.kitappla.api.dto.*;
+import app.kitappla.api.error.ApiException;
 import app.kitappla.config.Features;
 import app.kitappla.domain.*;
 import app.kitappla.security.CurrentUser;
@@ -77,8 +78,7 @@ public class DonationApiController {
 
     @PostMapping("/donations")
     public ResponseEntity<IdStatusDto> createDonation(@Valid @RequestBody CreateDonationBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Book book = bookService.findOrCreate(
                 body.title(),
@@ -89,19 +89,10 @@ public class DonationApiController {
                 me.getId()
         );
 
-        TargetLevel targetLevel = TargetLevel.HEPSI;
-        if (body.targetLevel() != null && !body.targetLevel().isBlank()) {
-            try {
-                targetLevel = TargetLevel.valueOf(body.targetLevel().trim().toUpperCase(java.util.Locale.ROOT));
-            } catch (IllegalArgumentException ignored) {}
-        }
-
-        DonationSource source = DonationSource.OWN;
-        if (body.source() != null && !body.source().isBlank()) {
-            try {
-                source = DonationSource.valueOf(body.source().trim().toUpperCase(java.util.Locale.ROOT));
-            } catch (IllegalArgumentException ignored) {}
-        }
+        // Bilinmeyen değer sessizce varsayılana düşmez, 400 döner; boşsa web formuyla aynı varsayılan.
+        TargetLevel targetLevel = ApiException.enumValue(TargetLevel.class, body.targetLevel(), "targetLevel", TargetLevel.HEPSI);
+        DonationSource source = ApiException.enumValue(DonationSource.class, body.source(), "source",
+                features.isPurchase() ? DonationSource.PURCHASE : DonationSource.OWN);
 
         Donation d = donationService.create(
                 me,
@@ -114,14 +105,13 @@ public class DonationApiController {
                 body.pointNote()
         );
 
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity.created(java.net.URI.create("/api/v1/donations/" + d.getId()))
                 .body(new IdStatusDto(d.getId(), d.getStatus().name()));
     }
 
     @PostMapping("/donations/{id}/claim")
     public ResponseEntity<ClaimDto> claim(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Claim claim = donationService.claim(id, me);
         Long convId = messageService.find(ConversationKind.CLAIM, claim.getId())
@@ -132,32 +122,28 @@ public class DonationApiController {
 
     @PostMapping("/donations/{id}/close")
     public ResponseEntity<Void> closeDonation(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.close(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/donations/{id}/reopen")
     public ResponseEntity<Void> reopenDonation(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.reopen(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/donations/{id}")
     public ResponseEntity<Void> deleteDonation(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.delete(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/donations/{id}/to-swap")
     public ResponseEntity<IdStatusDto> moveToSwap(@PathVariable Long id, @RequestBody(required = false) CreateSwapBookBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         String note = body != null ? body.note() : null;
         SwapBook sb = donationService.moveToSwap(id, me, note);
         return ResponseEntity.ok(new IdStatusDto(sb.getId(), sb.getStatus().name()));
@@ -165,8 +151,7 @@ public class DonationApiController {
 
     @GetMapping("/my/donations")
     public ResponseEntity<List<MyDonationDto>> myDonations() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<DonationView> views = donationService.myDonations(me);
         if (views.isEmpty()) return ResponseEntity.ok(List.of());
@@ -191,8 +176,7 @@ public class DonationApiController {
 
     @GetMapping("/my/claims")
     public ResponseEntity<List<MyClaimDto>> myClaims() {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         List<Claim> claims = donationService.findClaimsByStudent(me);
         Map<Long, Long> sohbetler = messageService.conversationIds(ConversationKind.CLAIM,
@@ -206,16 +190,14 @@ public class DonationApiController {
 
     @PostMapping("/claims/{id}/ship")
     public ResponseEntity<Void> shipClaim(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.ship(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/claims/{id}/meeting")
     public ResponseEntity<Void> arrangeMeeting(@PathVariable Long id, @Valid @RequestBody ArrangeMeetingBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
 
         Instant at = Instant.parse(body.at());
         MeetingRequest req = new MeetingRequest(body.pointId(), body.note(), at);
@@ -225,24 +207,21 @@ public class DonationApiController {
 
     @PostMapping("/claims/{id}/no-show")
     public ResponseEntity<Void> noShow(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.noShow(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/claims/{id}/deliver")
     public ResponseEntity<Void> deliverClaim(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.deliver(id, me);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/claims/{id}/thank")
     public ResponseEntity<Void> thankClaim(@PathVariable Long id, @RequestBody(required = false) ThankBody body) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         String message = body != null ? body.message() : null;
         donationService.thank(id, me, message);
         return ResponseEntity.noContent().build();
@@ -250,8 +229,7 @@ public class DonationApiController {
 
     @PostMapping("/claims/{id}/cancel")
     public ResponseEntity<Void> cancelClaim(@PathVariable Long id) {
-        User me = CurrentUser.get();
-        if (me == null) throw new IllegalStateException("Giriş yapmalısınız.");
+        User me = CurrentUser.require();
         donationService.cancelClaim(id, me);
         return ResponseEntity.noContent().build();
     }

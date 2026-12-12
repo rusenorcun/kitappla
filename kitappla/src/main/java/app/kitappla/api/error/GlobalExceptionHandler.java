@@ -86,6 +86,14 @@ public class GlobalExceptionHandler {
         return request != null ? request.getRequestURI() : null;
     }
 
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ApiError> handleApiException(ApiException ex, HttpServletRequest request) {
+        if (isNotApiRequest(request)) throw ex;
+        return ResponseEntity.status(ex.status())
+                .headers(ex.headers())
+                .body(new ApiError(ex.getMessage(), ex.code(), path(request), ex.details()));
+    }
+
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<ApiError> handleNotFound(NoSuchElementException ex, HttpServletRequest request) {
         if (isNotApiRequest(request)) throw ex;
@@ -269,8 +277,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiError> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
         if (isNotApiRequest(request)) throw ex;
+        String msg = ex instanceof org.springframework.security.authentication.AuthenticationCredentialsNotFoundException
+                ? "Giriş yapmalısınız."
+                : "Kimlik doğrulama başarısız.";
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ApiError("Kimlik doğrulama başarısız.", "UNAUTHORIZED", path(request)));
+                .body(new ApiError(msg, "UNAUTHORIZED", path(request)));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -300,8 +311,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException ex, HttpServletRequest request) {
         if (isNotApiRequest(request)) throw ex;
         String reason = ex.getReason() != null ? ex.getReason() : ex.getMessage();
+        // "404 NOT_FOUND" gibi ham metin yerine kararlı kod: NOT_FOUND, CONFLICT…
+        HttpStatus resolved = HttpStatus.resolve(ex.getStatusCode().value());
+        String code = resolved != null ? resolved.name() : "HTTP_" + ex.getStatusCode().value();
         return ResponseEntity.status(ex.getStatusCode())
-                .body(new ApiError(reason, ex.getStatusCode().toString(), path(request)));
+                .body(new ApiError(reason, code, path(request)));
     }
 
     @ExceptionHandler(DateTimeException.class)

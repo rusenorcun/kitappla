@@ -21,3 +21,8 @@ docs/
 # Canlı veri yedekleri (kişisel veri içerir)
 *.dump
 *-yedek-*.tgz
+
+# --- Sunucuya özel (rorcun-server); git dışında, push ile asla ezilmez ---
+*.caddy
+*.caddy.*
+docker-compose.override.yml

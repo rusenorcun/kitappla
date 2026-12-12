@@ -64,6 +64,8 @@ services:
       KITAPPLA_DB_NAME: ${KITAPPLA_DB_NAME:-kitappla}
       KITAPPLA_DB_USER: ${KITAPPLA_DB_USER:-kitappla}
       KITAPPLA_DB_PASSWORD: ${KITAPPLA_DB_PASSWORD}
+      # "Beni hatırla" imza anahtarı: üretimde zorunlu (boşsa compose başlamaz, zayıfsa uygulama açılmaz)
+      KITAPPLA_REMEMBER_ME_KEY: ${KITAPPLA_REMEMBER_ME_KEY:?KITAPPLA_REMEMBER_ME_KEY .env dosyasinda tanimli olmali (openssl rand -base64 32)}
       # Şifresi bilinen örnek hesaplar yayında asla oluşturulmaz (.env ne derse desin)
       KITAPPLA_SEED_DEMO: "false"
     env_file:

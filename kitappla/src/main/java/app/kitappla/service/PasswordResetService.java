@@ -91,8 +91,9 @@ public class PasswordResetService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Bağlantı geçersiz ya da süresi dolmuş. Yeniden sıfırlama isteyebilirsin."));
 
-        if (newPassword == null || newPassword.length() < 6)
-            throw new IllegalStateException("Yeni şifre en az 6 karakter olmalı.");
+        String ihlal = PasswordPolicy.violation(newPassword, t.getUser().getEmail());
+        if (ihlal != null)
+            throw new IllegalStateException(ihlal);
         if (!newPassword.equals(confirmPassword))
             throw new IllegalStateException("Şifreler birbiriyle eşleşmiyor.");
 
