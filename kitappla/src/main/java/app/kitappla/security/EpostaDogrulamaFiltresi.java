@@ -38,8 +38,8 @@ public class EpostaDogrulamaFiltresi extends OncePerRequestFilter {
     /** Tam eşleşen açık uçlar. */
     private static final Set<String> ACIK = Set.of(
             "/logout", "/login", "/register", "/sifremi-unuttum", "/sifre-sifirla",
-            "/profil", "/profil/sifre", SAYFA + "/yeniden",
-            "/api/v1/me", "/api/v1/me/password", "/api/v1/me/email-verification");
+            "/profil", "/profil/sifre", "/profil/sil", SAYFA + "/yeniden",
+            "/api/v1/me", "/api/v1/me/password", "/api/v1/me/deletion", "/api/v1/me/email-verification");
 
     /** Önekiyle açık uçlar. */
     private static final String[] ACIK_ONEK = { "/bildirimler/", "/api/v1/auth/", "/api/v1/notifications/" };

@@ -137,6 +137,23 @@
     </div>
     <button class="btn btn-soft" type="submit">Çıkış yap</button>
   </form>
+
+  <div class="card card-pad row gap-12" style="margin-top:18px;justify-content:space-between;align-items:center;flex-wrap:wrap">
+    <div>
+      <div style="font-size:15px;font-weight:800">Engellediğin üyeler</div>
+      <div class="muted" style="font-size:13px;font-weight:500">Engellediklerini gör, engeli kaldır.</div>
+    </div>
+    <a class="btn btn-soft" th:href="@{/engellenenler}">Listeyi aç</a>
+  </div>
+
+  <div th:unless="${user.admin}" class="card card-pad row gap-12"
+       style="margin-top:18px;justify-content:space-between;align-items:center;flex-wrap:wrap">
+    <div>
+      <div style="font-size:15px;font-weight:800">Hesabı sil</div>
+      <div class="muted" style="font-size:13px;font-weight:500">Kişisel bilgilerin kaldırılır; geri alınamaz.</div>
+    </div>
+    <a class="btn btn-soft" style="color:var(--accent-strong)" th:href="@{/profil/sil}">Hesabımı sil</a>
+  </div>
 </div>
 </body>
 </html>

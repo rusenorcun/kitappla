@@ -30,7 +30,7 @@ class RegistrationFlowTest {
 
     @Test
     void uyeKaydiOlusurVeGirisYapabilir() throws Exception {
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                         .param("name", "Test Üye")
                         .param("email", "uye@test.local")
                         .param("password", "sifre123")
@@ -49,7 +49,7 @@ class RegistrationFlowTest {
 
     @Test
     void okulEpostasiyleKayitDogrulamaBekler() throws Exception {
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                         .param("name", "Okullu Üye")
                         .param("email", "ogr@atauni.edu.tr")
                         .param("password", "sifre123")
@@ -69,7 +69,7 @@ class RegistrationFlowTest {
 
     @Test
     void kisiselEpostaylaKayitUyeOlarakBaslar() throws Exception {
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                         .param("name", "Kişisel Üye")
                         .param("email", "kisisel@gmail.com")
                         .param("password", "sifre123")
@@ -85,7 +85,7 @@ class RegistrationFlowTest {
     void belgeliKayitBayrakKapaliykenYokSayilir() throws Exception {
         var belge = new MockMultipartFile("document", "belge.pdf", "application/pdf", "%PDF-1.4 sahte-belge".getBytes());
 
-        mvc.perform(multipart("/register").file(belge).with(csrf())
+        mvc.perform(multipart("/register").file(belge).with(csrf()).param("acceptedTerms", "true")
                         .param("name", "Belgeli Aday")
                         .param("email", "belgeli@test.local")
                         .param("password", "sifre123")
@@ -101,11 +101,11 @@ class RegistrationFlowTest {
 
     @Test
     void ayniEpostaIkinciKezKullanilamaz() throws Exception {
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                 .param("name", "İlk").param("email", "tekrar@test.local")
                 .param("password", "sifre123").param("address", "Adres"));
 
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                         .param("name", "İkinci").param("email", "tekrar@test.local")
                         .param("password", "sifre123").param("address", "Adres"))
                 .andExpect(status().isOk())
@@ -115,7 +115,7 @@ class RegistrationFlowTest {
 
     @Test
     void gecersizEpostaReddedilir() throws Exception {
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                         .param("name", "X").param("email", "gecersiz")
                         .param("password", "sifre123"))
                 .andExpect(status().isOk())
@@ -124,7 +124,7 @@ class RegistrationFlowTest {
 
     @Test
     void kisaSifreReddedilir() throws Exception {
-        mvc.perform(post("/register").with(csrf())
+        mvc.perform(post("/register").with(csrf()).param("acceptedTerms", "true")
                         .param("name", "X").param("email", "kisa@test.local")
                         .param("password", "123"))
                 .andExpect(status().isOk())

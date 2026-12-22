@@ -122,7 +122,8 @@ public class DemoSenaryosu implements CommandLineRunner {
         // (b) Buluşma ayarlanmış
         Claim ayarli = talep("Kürk Mantolu Madonna", can);
         if (ayarli != null) {
-            donationService.arrange(ayarli.getId(), can, bulusma(nokta, "Kütüphane girişi", 2));
+            donationService.confirmMeeting(ayarli.getId(), ayse,
+                    donationService.arrange(ayarli.getId(), can, bulusma(nokta, "Kütüphane girişi", 2)).getMeeting().getApprovalToken());
             sohbet(ConversationKind.CLAIM, ayarli.getId(), can,
                     "Merhaba, salı 14:00 uygun mu?",
                     ayse, "Uygun, kütüphane girişinde olurum.");
@@ -131,7 +132,8 @@ public class DemoSenaryosu implements CommandLineRunner {
         // (c) Teslim edilmiş — teslim sonrası şikâyet denenebilsin
         Claim teslim = talep("Yabancı", burak);
         if (teslim != null) {
-            donationService.arrange(teslim.getId(), ayse, bulusma(nokta, "Kantin girişi", 1));
+            donationService.confirmMeeting(teslim.getId(), burak,
+                    donationService.arrange(teslim.getId(), ayse, bulusma(nokta, "Kantin girişi", 1)).getMeeting().getApprovalToken());
             donationService.deliver(teslim.getId(), burak);
             donationService.thank(teslim.getId(), burak, "Çok teşekkürler, kitap harika durumda.");
         }
@@ -146,7 +148,7 @@ public class DemoSenaryosu implements CommandLineRunner {
             requestService.fulfill(karsilanan.getId(), zeynep, DonationSource.OWN);
         }
 
-        // Karşılanmış + buluşma ayarlanmış + sohbet açık
+        // Karşılanmış + buluşma önerisi onay bekliyor + sohbet açık
         BookRequest bulusmali = istek(elif, "Osmanlı Tarihi", "Halil İnalcık", "Cildi yıpranmış olabilir.");
         if (bulusmali != null) {
             requestService.fulfill(bulusmali.getId(), ayse, DonationSource.OWN);
@@ -160,7 +162,8 @@ public class DemoSenaryosu implements CommandLineRunner {
         BookRequest biten = istek(can, "Nutuk (cep boy)", "Mustafa Kemal Atatürk", null);
         if (biten != null) {
             requestService.fulfill(biten.getId(), zeynep, DonationSource.OWN);
-            requestService.arrange(biten.getId(), zeynep, bulusma(nokta, "Yemekhane önü", 1));
+            requestService.confirmMeeting(biten.getId(), can,
+                    requestService.arrange(biten.getId(), zeynep, bulusma(nokta, "Yemekhane önü", 1)).getMeeting().getApprovalToken());
             requestService.deliver(biten.getId(), can);
         }
 
@@ -179,7 +182,7 @@ public class DemoSenaryosu implements CommandLineRunner {
                     elif, "Kapağı hafif yıpranmış ama sayfalar temiz.");
         }
 
-        // (b) Kabul edilmiş + buluşma ayarlanmış
+        // (b) Kabul edilmiş + buluşma önerisi onay bekliyor
         SwapOffer kabulEdilen = teklif(zeynepKitabi, burakKitabi, zeynep, "Değişelim mi?");
         if (kabulEdilen != null) {
             swapService.accept(kabulEdilen.getId(), burak);
@@ -191,7 +194,8 @@ public class DemoSenaryosu implements CommandLineRunner {
         SwapOffer tamamlanan = teklif(zeynepKitabi2, aySeKitabi, zeynep, "Martı'ya karşılık Satranç?");
         if (tamamlanan != null) {
             swapService.accept(tamamlanan.getId(), ayse);
-            swapService.arrange(tamamlanan.getId(), ayse, bulusma(nokta, "Kütüphane girişi", 1));
+            swapService.confirmMeeting(tamamlanan.getId(), zeynep,
+                    swapService.arrange(tamamlanan.getId(), ayse, bulusma(nokta, "Kütüphane girişi", 1)).getMeeting().getApprovalToken());
             swapService.ship(tamamlanan.getId(), zeynep);
             swapService.ship(tamamlanan.getId(), ayse);
         }

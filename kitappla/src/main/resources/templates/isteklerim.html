@@ -24,7 +24,7 @@
       <div class="row gap-16" style="align-items:flex-start">
         <div th:if="${!r.book.hasCover()}" class="cover"
              th:style="'width:50px;height:70px;flex-shrink:0;padding:0;background:' + ${r.book.coverColor}"></div>
-        <img th:if="${r.book.hasCover()}" th:src="${r.book.coverUrl}" alt="" loading="lazy" decoding="async"
+        <img th:if="${r.book.hasCover()}" th:src="${r.book.kucukKapak}" alt="" loading="lazy" decoding="async"
              style="width:50px;height:70px;object-fit:cover;border-radius:7px;flex-shrink:0"/>
         <div style="flex:1">
           <div style="font-size:16px;font-weight:800" th:text="${r.book.title}">Kitap</div>
@@ -37,7 +37,7 @@
               th:classappend="${r.status.name() == 'OPEN' or r.status.name() == 'NO_SHOW' or r.status.name() == 'CANCELLED'} ? 'badge-muted' : (${r.status.name() == 'DELIVERED'} ? 'badge-sage' : 'badge-accent')"
               th:text="${r.status.name() == 'OPEN'} ? 'Açık · bağışçı bekleniyor'
                      : (${r.status.name() == 'FULFILLED'} ? (${features.shipping} ? 'Karşılandı · kargo bekleniyor' : 'Karşılandı · buluşma bekleniyor')
-                     : (${r.status.name() == 'ARRANGED'} ? 'Buluşma ayarlandı'
+                     : (${r.status.name() == 'ARRANGED'} ? (${r.meeting.confirmed} ? 'Buluşma ayarlandı' : 'Buluşma önerildi')
                      : (${r.status.name() == 'SHIPPED'} ? 'Kargoda'
                      : (${r.status.name() == 'NO_SHOW'} ? 'Gelinmedi · kapandı'
                      : (${r.status.name() == 'CANCELLED'} ? 'İptal edildi' : 'Teslim edildi')))))">Durum</span>
@@ -84,8 +84,8 @@
               onsubmit="return confirm('İsteğini kaldırmak istediğinden emin misin?')">
           <button class="btn btn-soft btn-sm" type="submit" style="color:var(--accent-strong)">İsteği kaldır</button>
         </form>
-        <!-- Buluşma tarihi belirlenip kaydedilmediği sürece iptal edilebilir -->
-        <form th:if="${r.status.name() == 'FULFILLED' and !r.meeting.arranged}"
+        <!-- Buluşma iki tarafça onaylanmadığı sürece iptal edilebilir -->
+        <form th:if="${(r.status.name() == 'FULFILLED' or r.status.name() == 'ARRANGED') and !r.meeting.confirmed}"
               th:action="@{'/istek/' + ${r.id} + '/iptal'}" method="post"
               onsubmit="return confirm('Bu karşılamayı iptal edip isteğini yeniden açmak istiyor musun?')">
           <input type="hidden" name="geri" value="/isteklerim"/>

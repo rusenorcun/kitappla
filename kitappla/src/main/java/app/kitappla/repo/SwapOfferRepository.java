@@ -20,6 +20,7 @@ public interface SwapOfferRepository extends JpaRepository<SwapOffer, Long> {
            join fetch o.offeredSwapBook osb join fetch osb.book
            join fetch o.targetSwapBook tsb join fetch tsb.book
            left join fetch o.meeting.point
+           left join fetch o.meeting.changePoint
            """;
 
     @Query(DETAILS + " where o.toUser = :user order by o.createdAt desc")
@@ -36,8 +37,19 @@ public interface SwapOfferRepository extends JpaRepository<SwapOffer, Long> {
     @Query("select o from SwapOffer o where o.id = :id")
     Optional<SwapOffer> findByIdForUpdate(@Param("id") Long id);
 
+    /**
+     * Satırı kilitleyip güncel hâlini okur. Sorguda bilerek {@code left join fetch} yoktur: PostgreSQL dış birleşimli
+     * sorguyu kilitleyemediği için Hibernate önce kilitsiz okuyup sonra ayrıca kilitliyor, kilidi beklerken
+     * değişen durum da eski hâliyle görünüyordu. İsteğe bağlı ilişkiler işlem içinde gerektiğinde yüklenir.
+     */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @Query(DETAILS + " where o.id = :id")
+    @Query("""
+           select o from SwapOffer o
+           join fetch o.fromUser join fetch o.toUser
+           join fetch o.offeredSwapBook osb join fetch osb.book
+           join fetch o.targetSwapBook tsb join fetch tsb.book
+           where o.id = :id
+           """)
     Optional<SwapOffer> findByIdWithDetailsForUpdate(@Param("id") Long id);
 
     /** Teklifin dokunduğu iki takas ilanının kimlikleri (kabul öncesi kilitleme sırası için). */

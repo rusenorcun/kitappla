@@ -28,9 +28,12 @@ public class ProfileController {
     private final QuotaService quotaService;
     private final Features features;
     private final app.kitappla.service.DocumentService documentService;
+    private final app.kitappla.service.HesapSilmeService hesapSilme;
 
     public ProfileController(UserService userService, QuotaService quotaService, Features features,
-                             app.kitappla.service.DocumentService documentService) {
+                             app.kitappla.service.DocumentService documentService,
+                             app.kitappla.service.HesapSilmeService hesapSilme) {
+        this.hesapSilme = hesapSilme;
         this.userService = userService;
         this.quotaService = quotaService;
         this.features = features;
@@ -76,12 +79,39 @@ public class ProfileController {
             ra.addFlashAttribute("hata", ex.getMessage());
             return "redirect:/profil";
         }
-        // Şifre değişince bu dahil tüm oturumlar düşürülür. Oturum burada açıkça kapatılmazsa
-        // sonraki istekte "oturum doldu" yönlendirmesi olur ve başarı mesajı kaybolurdu.
+        // Şifre değişince bu dahil tüm oturumlar düşürülür.
+        oturumuKapat(request);
+        return "redirect:/login?sifre-degisti";
+    }
+
+    /**
+     * Sunucunun düşürdüğü oturumu tarayıcı tarafında da kapatır; aksi hâlde sonraki istekte
+     * "oturum doldu" yönlendirmesi olur ve sonuç mesajı kaybolurdu.
+     */
+    private static void oturumuKapat(jakarta.servlet.http.HttpServletRequest request) {
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
         if (session != null) session.invalidate();
-        return "redirect:/login?sifre-degisti";
+    }
+
+    @GetMapping("/sil")
+    public String silForm(@AuthenticationPrincipal AppUserDetails principal, Model model) {
+        model.addAttribute("user", principal.getUser());
+        return "profil-sil";
+    }
+
+    @PostMapping("/sil")
+    public String sil(@AuthenticationPrincipal AppUserDetails principal,
+                      @RequestParam(required = false) String password,
+                      jakarta.servlet.http.HttpServletRequest request, RedirectAttributes ra) {
+        try {
+            hesapSilme.kendiHesabiniSil(principal.getUser(), password);
+        } catch (IllegalStateException ex) {
+            ra.addFlashAttribute("hata", ex.getMessage());
+            return "redirect:/profil/sil";
+        }
+        oturumuKapat(request);
+        return "redirect:/login?hesap-silindi";
     }
 
     @GetMapping("/ogrenci")

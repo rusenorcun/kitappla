@@ -24,10 +24,7 @@ public class AdminService {
     private final BookRequestRepository requests;
     private final SwapBookRepository swapBooks;
     private final SwapOfferRepository swapOffers;
-    private final NotificationRepository notificationRepo;
     private final ConversationRepository conversations;
-    private final ReportRepository reports;
-    private final MessageRepository messages;
     private final NotificationService notifications;
     private final AuthTokenRepository authTokens;
     private final app.kitappla.security.UserSessionService userSessions;
@@ -35,18 +32,24 @@ public class AdminService {
     private final DonationService donationService;
     private final RequestService requestService;
     private final SwapService swapService;
+    private final DocumentService documents;
+    private final HesapSilmeService hesapSilme;
+    private final app.kitappla.mail.MailService mail;
 
     public AdminService(UserRepository users, BookRepository books, DonationRepository donations,
                         ClaimRepository claims, BookRequestRepository requests, SwapBookRepository swapBooks,
-                        SwapOfferRepository swapOffers, NotificationRepository notificationRepo,
-                        ConversationRepository conversations, MessageRepository messages,
-                        ReportRepository reports,
+                        SwapOfferRepository swapOffers,
+                        ConversationRepository conversations,
                         NotificationService notifications,
                         AuthTokenRepository authTokens,
                         app.kitappla.security.UserSessionService userSessions,
                         @Value("${kitappla.upload-dir}") String uploadDir,
                         DonationService donationService, RequestService requestService,
-                        SwapService swapService) {
+                        SwapService swapService, DocumentService documents,
+                        HesapSilmeService hesapSilme, app.kitappla.mail.MailService mail) {
+        this.documents = documents;
+        this.hesapSilme = hesapSilme;
+        this.mail = mail;
         this.donationService = donationService;
         this.requestService = requestService;
         this.swapService = swapService;
@@ -57,10 +60,7 @@ public class AdminService {
         this.requests = requests;
         this.swapBooks = swapBooks;
         this.swapOffers = swapOffers;
-        this.notificationRepo = notificationRepo;
         this.conversations = conversations;
-        this.reports = reports;
-        this.messages = messages;
         this.notifications = notifications;
         this.authTokens = authTokens;
         this.userSessions = userSessions;
@@ -71,10 +71,10 @@ public class AdminService {
 
     public AdminStats stats() {
         return new AdminStats(
-                users.count(),
+                users.countByDeletedAtIsNull(),
                 users.countByStudentStatus(StudentStatus.APPROVED),
                 users.countByStudentStatusAndDocumentPathIsNotNull(StudentStatus.PENDING),
-                users.countByBlockedTrue(),
+                users.countByBlockedTrueAndDeletedAtIsNull(),
                 users.countByAdminTrue(),
                 books.count(),
                 donations.countByStatus(DonationStatus.OPEN),
@@ -106,11 +106,18 @@ public class AdminService {
         return users.findByStudentStatusAndDocumentPathIsNotNullOrderByCreatedAtDesc(StudentStatus.PENDING);
     }
 
-    /** İncelemedeki bir belgeyi onaylar; üye öğrenci ayrıcalıklarını kazanır. */
+    /**
+     * İncelemedeki bir belgeyi onaylar; üye öğrenci ayrıcalıklarını kazanır. Belgede kimlik bilgisi
+     * bulunduğu ve onaydan sonra gerekmediği için dosya silinir; belge numarası kalır (aynı belgeyle ikinci hesap açılmasın).
+     */
     @Transactional
     public User approveStudent(Long userId) {
         User u = pending(userId);
         u.setStudentStatus(StudentStatus.APPROVED);
+        // Buraya gelen üyenin okul adresi onaylanmamıştır (onaylansaydı belge beklemezdi). Onaylı hesapta
+        // kalırsa adresin gerçek sahibi onu bir daha kullanamaz.
+        u.setStudentEmail(null);
+        deleteDocument(u);
         users.save(u);
         notifications.notify(u, "belge",
                 "Öğrenci belgen onaylandı. Artık bağışlarda 48 saat öncelik ve daha yüksek kota kullanıyorsun.",
@@ -127,8 +134,7 @@ public class AdminService {
         User u = pending(userId);
         String note = reason == null || reason.isBlank() ? null : reason.trim();
 
-        deleteDocument(u.getDocumentPath());
-        u.setDocumentPath(null);
+        deleteDocument(u);
         u.setStudentStatus(StudentStatus.REJECTED);
         users.save(u);
 
@@ -155,10 +161,7 @@ public class AdminService {
         if (u.getStudentStatus() != StudentStatus.APPROVED && u.getStudentStatus() != StudentStatus.PENDING) {
             throw new IllegalStateException("Bu üye onaylı ya da bekleyen bir öğrenci değil.");
         }
-        if (u.getDocumentPath() != null) {
-            deleteDocument(u.getDocumentPath());
-            u.setDocumentPath(null);
-        }
+        deleteDocument(u);
         u.setStudentEmail(null);
         u.setStudentStatus(StudentStatus.NONE);
         users.save(u);
@@ -200,22 +203,17 @@ public class AdminService {
         return file;
     }
 
-    private void deleteDocument(String fileName) {
-        if (fileName == null || fileName.isBlank()) return;
-        try {
-            Path file = documentDir.resolve(fileName).normalize();
-            if (file.startsWith(documentDir.normalize())) Files.deleteIfExists(file);
-        } catch (Exception ignored) {
-            // Dosya temizliği başarısız olsa da kaydın durumu güncellenmeli
-        }
+    /** Dosya işlem commit olduktan sonra silinir: geri alınan bir karar belgeyi kaybettirmesin. */
+    private void deleteDocument(User u) {
+        String dosya = u.getDocumentPath();
+        u.setDocumentPath(null);
+        if (dosya != null) NotificationService.commitSonrasi(() -> documents.discard(dosya));
     }
 
     // ---------- Üye yönetimi ----------
 
     public List<User> searchUsers(String q) {
-        if (q == null || q.isBlank()) return users.findTop200ByOrderByCreatedAtDesc();
-        String term = q.trim();
-        return users.findTop200ByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByCreatedAtDesc(term, term);
+        return users.ara(Arama.desen(q), org.springframework.data.domain.Limit.of(200));
     }
 
     /**
@@ -223,9 +221,15 @@ public class AdminService {
      * karşılanan istekler, bekleyen/kabul edilmiş takaslar) iptal edilir; karşı tarafın hakkı
      * iade edilir ve kendisine bildirim gider. Askı kaldırılınca iptal edilen süreçler geri gelmez.
      * Askıdaki üyenin açık ilanları keşiften zaten gizlenir (bkz. depo sorguları).
+     *
+     * @param reason askıya alma gerekçesi; zorunludur ve üyeye e-postayla iletilir (üye giriş yapıp
+     *               bildirimi okuyamaz). Askı kaldırılırken kullanılmaz.
      */
     @Transactional
-    public User setBlocked(User admin, Long userId, boolean blocked) {
+    public User setBlocked(User admin, Long userId, boolean blocked, String reason) {
+        String gerekce = blocked ? Metin.kisalt(reason, 300) : null;
+        if (blocked && gerekce == null)
+            throw new IllegalStateException("Askıya alma gerekçesini yazmalısın; üyeye iletilecek.");
         User u = target(admin, userId, blocked ? "Kendini askıya alamazsın." : "Kendini işleme alamazsın.");
         if (blocked && u.isAdmin())
             throw new IllegalStateException("Yöneticiler askıya alınamaz; önce yetkisini kaldır.");
@@ -240,8 +244,11 @@ public class AdminService {
             swapService.askiyaAlinanUyeninTakaslariniIptalEt(u);
             userSessions.expireUserSessions(u.getId());
         }
+        if (blocked)
+            mail.send(u.getEmail(), "Hesabın askıya alındı", "hesap-askida",
+                    java.util.Map.of("ad", u.getName(), "gerekce", gerekce));
         notifications.notify(u, "hesap", blocked
-                ? "Hesabın yönetim tarafından askıya alındı. İtiraz için iletişime geçebilirsin."
+                ? "Hesabın yönetim tarafından askıya alındı. Gerekçe: " + gerekce
                 : "Hesabının askısı kaldırıldı; tekrar giriş yapabilirsin.",
                 "/profil");
         return u;
@@ -267,40 +274,15 @@ public class AdminService {
     }
 
     /**
-     * Üyeyi tamamen siler. Bağış, talep, istek veya takas kaydı olan üye silinemez;
-     * geçmiş kayıtların bütünlüğü için bu durumda askıya alma kullanılır.
+     * Üyeyi siler; kaydı olan üye anonimleştirilir (bkz. {@link HesapSilmeService}). Üyenin kendi
+     * silme talebini iletişimden gönderdiği ya da giriş yapamadığı durumlar içindir.
      */
     @Transactional
     public void deleteUser(User admin, Long userId) {
         User u = target(admin, userId, "Kendi hesabını silemezsin.");
         if (u.isAdmin())
             throw new IllegalStateException("Yönetici silinemez; önce yetkisini kaldır.");
-        if (activityCount(u) > 0)
-            throw new IllegalStateException("Bu üyenin kayıtları var; silmek yerine askıya al.");
-
-        deleteDocument(u.getDocumentPath());
-        notificationRepo.deleteByUser(u);
-        authTokens.deleteByUser(u);
-        reports.nullifyReportedUser(u);
-        reports.nullifyReviewedBy(u);
-        reports.deleteByReporter(u);
-        // Sohbetler ve mesajları da gitmeli; yoksa yabancı anahtar bağı kalır
-        conversations.findMine(u).forEach(c -> {
-            messages.deleteByConversation(c);
-            conversations.delete(c);
-        });
-        userSessions.expireUserSessions(u.getId());
-        users.delete(u);
-    }
-
-    /** Üyenin sistemdeki toplam kayıt sayısı (silme güvenliği için). */
-    public long activityCount(User u) {
-        return donations.countByDonor(u)
-                + claims.countByStudent(u)
-                + requests.countByStudent(u)
-                + requests.countByFulfilledBy(u)
-                + swapBooks.countByUser(u)
-                + swapOffers.countByFromUserOrToUser(u, u);
+        hesapSilme.sil(u, false);
     }
 
     private User target(User admin, Long userId, String selfMessage) {
@@ -308,6 +290,8 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalStateException("Üye bulunamadı."));
         if (admin != null && admin.getId().equals(u.getId()))
             throw new IllegalStateException(selfMessage);
+        if (u.isDeleted())
+            throw new IllegalStateException("Bu hesap silinmiş.");
         return u;
     }
 
@@ -368,16 +352,31 @@ public class AdminService {
                 "/isteklerim");
     }
 
-    /** Takas ilanını kapatır; bekleyen teklifi varsa önce onlar sonuçlandırılmalı. */
+    /**
+     * Takas ilanını yayından kaldırır; bekleyen teklifleri reddeder. Aksi hâlde ilan sahibi (ikinci bir hesaptan
+     * verdiği) tek bir teklifle uygunsuz ilanı yönetimden koruyabiliyordu. Kapalı ilan da işaretlenir ki yeniden açılamasın.
+     */
     @Transactional
     public void removeSwapBook(Long id, String reason) {
         SwapBook s = swapBooks.findByIdWithDetailsForUpdate(id)
                 .orElseThrow(() -> new IllegalStateException("Takas ilanı bulunamadı."));
-        if (s.getStatus() == SwapBookStatus.CLOSED)
-            throw new IllegalStateException("Bu ilan zaten kapalı.");
-        long acik = swapOffers.countByBookAndStatuses(s, List.of(OfferStatus.PENDING, OfferStatus.ACCEPTED));
-        if (acik > 0)
-            throw new IllegalStateException("İlana bağlı " + acik + " açık teklif var; önce onlar sonuçlanmalı.");
+        if (s.isRemovedByAdmin())
+            throw new IllegalStateException("Bu ilan zaten yayından kaldırılmış.");
+        if (swapOffers.countByBookAndStatuses(s, List.of(OfferStatus.ACCEPTED)) > 0)
+            throw new IllegalStateException("İlan kabul edilmiş bir takasa bağlı; önce takas sonuçlanmalı.");
+        for (SwapOffer o : swapOffers.findCompeting(OfferStatus.PENDING, -1L, List.of(s))) {
+            o.setStatus(OfferStatus.REJECTED);
+            o.setDecidedAt(java.time.Instant.now());
+            swapOffers.save(o);
+            conversations.findByKindAndRefId(ConversationKind.SWAP, o.getId()).ifPresent(k -> {
+                k.archive();
+                conversations.save(k);
+            });
+            User digeri = o.getFromUser().getId().equals(s.getUser().getId()) ? o.getToUser() : o.getFromUser();
+            notifications.notify(digeri, "swap_rejected",
+                    "\"" + s.getBook().getTitle() + "\" takastan kaldırıldığı için ilgili teklif kapandı.",
+                    "/takas/takaslarim");
+        }
 
         s.setStatus(SwapBookStatus.CLOSED);
         s.setRemovedByAdmin(true);

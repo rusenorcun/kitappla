@@ -13,7 +13,7 @@
   <form th:action="@{/istek/yeni}" method="post" class="card card-pad">
     <div class="field">
       <label class="label" for="title">Kitap adı</label>
-      <input class="input" id="title" name="title" required placeholder="Örn. Simyacı" th:value="${form?.title}"/>
+      <input class="input" id="title" name="title" maxlength="255" required placeholder="Örn. Simyacı" th:value="${form?.title}"/>
     </div>
     <div class="field">
       <label class="label" for="author">Yazar <span class="muted" style="font-weight:500">(isteğe bağlı)</span></label>

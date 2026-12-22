@@ -134,6 +134,7 @@ class EldenTeslimEksikleriTest {
         donationService.arrange(c.getId(), donor,
                 new MeetingRequest(null, "Kütüphane", Instant.now().plusSeconds(60)));
         Claim kayit = claims.findById(c.getId()).orElseThrow();
+        kayit.getMeeting().setConfirmedAt(Instant.now());
         kayit.getMeeting().setAt(Instant.now().minusSeconds(3600));
         claims.save(kayit);
 

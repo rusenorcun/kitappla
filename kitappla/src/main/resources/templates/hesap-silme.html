@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${marka.ad} + ' — Hesap silme')}"></head>
+<body>
+<div th:replace="~{fragments :: publicnav}"></div>
+<div th:replace="~{yasal-parcalar :: baslik('Hesap', ${marka.ad} + ' hesabını sil', false)}"></div>
+
+<div class="container-narrow yasal">
+  <p>Hesabını ve verilerini silmek için uygulamanın telefonunda yüklü olması gerekmez.</p>
+
+  <div class="card card-pad">
+    <h2>Nasıl silinir</h2>
+    <ul>
+      <li><strong>Webden:</strong> <a th:href="@{/profil/sil}">Hesabını sil</a> sayfasını aç, giriş yap ve şifrenle onayla.</li>
+      <li><strong>Uygulamadan:</strong> Profil → Hesabı sil.</li>
+      <li><strong>Giriş yapamıyorsan:</strong> hesabında kayıtlı adresten
+        <a th:href="'mailto:' + ${marka.iletisimEpostasi()} + '?subject=Hesab%C4%B1m%C4%B1%20sil'" th:text="${marka.iletisimEpostasi()}">eposta</a>
+        adresine “Hesabımı sil” konulu bir ileti gönder. Şifreni yazma. Talebini en geç 30 gün içinde sonuçlandırır ve sana haber veririz.</li>
+    </ul>
+    <p>Webden ya da uygulamadan sildiğinde işlem hemen yapılır ve geri alınamaz.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>Süren alışverişin varsa</h2>
+    <p>Hesabını sildiğinde süren eşleşmelerin iptal edilir, karşı tarafa bildirim gider. Teslim etmek üzereysen önce teslimi tamamla.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>Ne silinir</h2>
+    <p>Adın, e-postan, okul e-postan, telefonun, okulun, şifre özetin, öğrenci belgen ve belge numaran, bildirimlerin, ilan açıklamaların,
+      mesajlarının metni ve engel listen. Açık ilanların yayından kalkar.</p>
+    <h2 style="margin-top:18px">Ne kalır</h2>
+    <p>Bağış, istek ve takas kayıtların karşı tarafın geçmişinde adın yerine “Silinmiş üye” yazılarak kalır. Hiç kaydın yoksa hesabın tamamen silinir.</p>
+    <p>Hakkında incelenen bir şikâyet varsa ilgili yazışma inceleme bitince silinir. Gönderdiğin ve incelemesi süren şikâyetler de sonuçlanana kadar kalır.</p>
+  </div>
+</div>
+
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

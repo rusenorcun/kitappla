@@ -117,7 +117,7 @@
     <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px;">
       <a th:each="b : ${benzer}" th:href="@{'/kitap/' + ${b.id}}" class="card card-pad" style="color:inherit;padding:12px">
         <div th:if="${!b.book.hasCover()}" class="cover" th:style="'height:130px;margin-bottom:8px;padding:8px;background:' + ${b.book.coverColor}"></div>
-        <img th:if="${b.book.hasCover()}" th:src="${b.book.coverUrl}" alt="" loading="lazy" decoding="async" style="height:130px;width:100%;object-fit:cover;border-radius:8px;margin-bottom:8px"/>
+        <img th:if="${b.book.hasCover()}" th:src="${b.book.kucukKapak}" alt="" loading="lazy" decoding="async" style="height:130px;width:100%;object-fit:cover;border-radius:8px;margin-bottom:8px"/>
         <div style="font-size:13px;font-weight:700" th:text="${b.book.title}">Kitap</div>
         <div class="muted" style="font-size:11px" th:text="${b.book.author}">Yazar</div>
       </a>

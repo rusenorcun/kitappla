@@ -108,7 +108,6 @@
         <label class="label" for="schoolLevel">Okul seviyesi</label>
         <select class="input" id="schoolLevel" name="schoolLevel" required>
           <option value="UNIVERSITE" th:selected="${user.schoolLevel?.name() == 'UNIVERSITE'}">Üniversite</option>
-          <option value="LISE" th:selected="${user.schoolLevel?.name() == 'LISE'}">Lise</option>
         </select>
       </div>
 
@@ -123,6 +122,9 @@
 
       <div class="field">
         <label class="label" for="document">Öğrenci belgesi (PDF / Görsel)</label>
+        <p style="font-size:13px;font-weight:600;margin:0 0 8px;line-height:1.5">
+          Belgendeki T.C. kimlik numaranı kapatabilirsin. Adın, okulun, öğrencilik durumun ve barkod numarası okunur kalsın.
+          Dosya inceleme bitince silinir.</p>
         <input class="input" type="file" id="document" name="document" accept=".pdf,image/jpeg,image/png" required/>
         <p class="muted" style="font-size:12px;font-weight:500;margin:4px 0 0">
           Desteklenen formatlar: PDF, JPG, PNG (en fazla 5 MB).

@@ -33,10 +33,13 @@ public class RequestService {
     private final QuotaService quotaService;
     private final NotificationService notifications;
     private final ConversationRepository conversations;
+    private final app.kitappla.repo.UserBlockRepository engeller;
 
     public RequestService(Features features, MeetingService meetings, UserRepository users,
                           BookRequestRepository requests, QuotaService quotaService,
-                          NotificationService notifications, ConversationRepository conversations) {
+                          NotificationService notifications, ConversationRepository conversations,
+                          app.kitappla.repo.UserBlockRepository engeller) {
+        this.engeller = engeller;
         this.features = features;
         this.meetings = meetings;
         this.users = users;
@@ -50,7 +53,13 @@ public class RequestService {
 
     @Transactional(readOnly = true)
     public Page<BookRequest> openRequests(String query, Pageable pageable) {
-        return requests.findOpenPage(Arama.desen(query), pageable);
+        return openRequests(query, null, pageable);
+    }
+
+    /** @param bakan listeyi açan üye (oturum yoksa null); aralarında engel olan üyelerin isteği gelmez */
+    @Transactional(readOnly = true)
+    public Page<BookRequest> openRequests(String query, User bakan, Pageable pageable) {
+        return requests.findOpenPage(Arama.desen(query), bakan == null ? -1L : bakan.getId(), pageable);
     }
 
     /** Sayfalamasız tüm liste (mobil uygulamanın mevcut sürümü kullanır). */
@@ -120,7 +129,7 @@ public class RequestService {
             throw new IllegalStateException("Kendi isteğini karşılayamazsın.");
         if (fulfiller.isBlocked())
             throw new IllegalStateException("Hesabın engellenmiş.");
-        if (r.getStudent().isBlocked())
+        if (r.getStudent().isBlocked() || engeller.aralarindaVar(fulfiller.getId(), r.getStudent().getId()))
             throw new IllegalStateException("Bu istek şu an karşılanamıyor.");
 
         // İsteyenin kotası: aynı kişinin farklı isteklerini eşzamanlı karşılayanlar sınırı aşmasın
@@ -141,7 +150,7 @@ public class RequestService {
 
         notifications.notify(r.getStudent(), "request_fulfilled",
                 "\"" + r.getBook().getTitle() + "\" isteğin " + fulfiller.getName() + " tarafından karşılandı.",
-                "/isteklerim");
+                "/isteklerim", fulfiller);
         return r;
     }
 
@@ -162,11 +171,11 @@ public class RequestService {
         if (!isteyen && !karsilayan)
             throw new IllegalStateException("Bu istek sana ait değil.");
 
-        if (r.getStatus() == RequestStatus.ARRANGED || r.getMeeting().isArranged())
-            throw new IllegalStateException("Buluşma kaydedildikten sonra iptal edilemez.");
+        if (r.getMeeting().isConfirmed())
+            throw new IllegalStateException("Buluşma onaylandıktan sonra iptal edilemez.");
 
-        if (r.getStatus() != RequestStatus.FULFILLED)
-            throw new IllegalStateException("Yalnızca buluşması henüz kaydedilmemiş karşılanan istekler iptal edilebilir.");
+        if (r.getStatus() != RequestStatus.FULFILLED && r.getStatus() != RequestStatus.ARRANGED)
+            throw new IllegalStateException("Yalnızca buluşması henüz onaylanmamış karşılanan istekler iptal edilebilir.");
 
         User eskiKarsilayan = r.getFulfilledBy();
         String kitap = r.getBook().getTitle();
@@ -211,20 +220,44 @@ public class RequestService {
                 "/isteklerim");
     }
 
-    /**
-     * Buluşmayı ayarlar ya da günceller. İsteği açan da karşılayan da yapabilir.
-     */
+    /** Buluşma önerir ya da onaylı buluşma için değişiklik ister. İsteği açan da karşılayan da yapabilir. */
     @Transactional
     public BookRequest arrange(Long requestId, User user, MeetingRequest request) {
+        BookRequest r = bulusmaIcinKilitle(requestId, user);
+        MeetingService.Sonuc sonuc = meetings.apply(r.getMeeting(), request, user);
+        r.setStatus(RequestStatus.ARRANGED);
+        requests.save(r);
+        meetings.notifyApplied(karsiTaraf(r, user), user, sonuc, r.getMeeting(), konu(r), karsiSayfa(r, user));
+        return r;
+    }
+
+    /** Karşı tarafın buluşma önerisini ya da değişiklik isteğini onaylar. */
+    @Transactional
+    public void confirmMeeting(Long requestId, User user, String token) {
+        BookRequest r = bulusmaIcinKilitle(requestId, user);
+        meetings.confirm(r.getMeeting(), user, token);
+        requests.save(r);
+        meetings.notifyConfirmed(karsiTaraf(r, user), user, r.getMeeting(), konu(r), karsiSayfa(r, user));
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder ya da (isteyen) geri çeker. */
+    @Transactional
+    public void dismissMeetingChange(Long requestId, User user, String token) {
+        BookRequest r = bulusmaIcinKilitle(requestId, user);
+        boolean vazgecti = meetings.dismissChange(r.getMeeting(), user, token);
+        requests.save(r);
+        meetings.notifyDismissed(karsiTaraf(r, user), user, vazgecti, r.getMeeting(), konu(r), karsiSayfa(r, user));
+    }
+
+    private BookRequest bulusmaIcinKilitle(Long requestId, User user) {
         // noShow isteği kilitleyip yeniden açabilir; kilitsiz okumada buluşma, karşılayanı
         // silinmiş bir isteği ARRANGED durumuna geri yazabiliyordu.
         BookRequest r = requests.findByIdWithDetailsForUpdate(requestId)
                 .orElseThrow(() -> new IllegalStateException("İstek bulunamadı."));
 
-        boolean isteyen = r.getStudent().getId().equals(user.getId());
         boolean karsilayan = r.getFulfilledBy() != null
                 && r.getFulfilledBy().getId().equals(user.getId());
-        if (!isteyen && !karsilayan)
+        if (!isteyeni(r, user) && !karsilayan)
             throw new IllegalStateException("Bu istek sana ait değil.");
         if (r.getStatus() == RequestStatus.OPEN)
             throw new IllegalStateException("Bu isteği henüz kimse karşılamadı.");
@@ -237,23 +270,31 @@ public class RequestService {
             throw new IllegalStateException("Bu istek gelinmedi bildirimiyle kapandı.");
         if (r.getStatus() == RequestStatus.CANCELLED)
             throw new IllegalStateException(IPTAL_KAPALI);
-
-        meetings.apply(r.getMeeting(), request);
-        r.setStatus(RequestStatus.ARRANGED);
-        requests.save(r);
-
-        User digeri = isteyen ? r.getFulfilledBy() : r.getStudent();
-        notifications.notify(digeri, "meeting_arranged",
-                "\"" + r.getBook().getTitle() + "\" için buluşma ayarlandı: "
-                        + meetings.summary(r.getMeeting()),
-                isteyen ? "/karsiladiklarim" : "/isteklerim");
         return r;
+    }
+
+    private static boolean isteyeni(BookRequest r, User user) {
+        return r.getStudent().getId().equals(user.getId());
+    }
+
+    private static User karsiTaraf(BookRequest r, User user) {
+        return isteyeni(r, user) ? r.getFulfilledBy() : r.getStudent();
+    }
+
+    private static String karsiSayfa(BookRequest r, User user) {
+        return isteyeni(r, user) ? "/karsiladiklarim" : "/isteklerim";
+    }
+
+    private static String konu(BookRequest r) {
+        return "\"" + r.getBook().getTitle() + "\" için";
     }
 
     /**
      * Karşı taraf buluşmaya gelmedi. İstek yeniden açılmaz — isteyen kişi
      * hakkını kullanmış sayılır (kota cezası); karşılayan gelmediyse istek
      * yeniden açık hâle gelir ki başkası karşılayabilsin.
+     * <p>
+     * Karşı taraf buluşma önerisini hiç yanıtlamadıysa istek, kimse cezalandırılmadan yeniden açılır.
      */
     @Transactional
     public BookRequest noShow(Long requestId, User bildiren) {
@@ -273,10 +314,7 @@ public class RequestService {
             throw new IllegalStateException("Bu kayıt zaten gelinmedi olarak işaretlenmiş.");
         if (r.getStatus() == RequestStatus.CANCELLED)
             throw new IllegalStateException(IPTAL_KAPALI);
-        if (!r.getMeeting().isArranged())
-            throw new IllegalStateException("Önce bir buluşma ayarlanmış olmalı.");
-        if (r.getMeeting().getAt() != null && Instant.now().isBefore(r.getMeeting().getAt()))
-            throw new IllegalStateException("Buluşma saati daha gelmedi.");
+        boolean gelmedi = meetings.checkNoShow(r.getMeeting(), bildiren);
 
         User karsi = isteyen ? r.getFulfilledBy() : r.getStudent();
         String kitap = r.getBook().getTitle();
@@ -286,8 +324,8 @@ public class RequestService {
             conversations.save(c);
         });
 
-        if (isteyen) {
-            // Karşılayan gelmedi: istek yeniden açılır, başkası karşılayabilsin
+        if (isteyen || !gelmedi) {
+            // Karşılayan gelmedi (ya da öneri yanıtsız kaldı): istek yeniden açılır, başkası karşılayabilsin
             r.setStatus(RequestStatus.OPEN);
             r.setFulfilledBy(null);
             r.setFulfilledAt(null);
@@ -299,6 +337,10 @@ public class RequestService {
         }
         requests.save(r);
 
+        if (!gelmedi) {
+            meetings.notifyUnanswered(karsi, bildiren, konu(r), isteyen ? "/karsiladiklarim" : "/isteklerim");
+            return r;
+        }
         if (karsi != null) {
             User gelmeyen = users.findByIdForUpdate(karsi.getId()).orElse(karsi);
             gelmeyen.setNoShowCount(gelmeyen.getNoShowCount() + 1);
@@ -349,7 +391,7 @@ public class RequestService {
                 r.setMeeting(new Meeting());
                 requests.save(r);
                 notifications.notify(r.getStudent(), AskiBildirimi.TUR,
-                        AskiBildirimi.metin(kitap, bulusmaVardi, "karşılama", true,
+                        AskiBildirimi.metin(askida, kitap, bulusmaVardi, "karşılama", true,
                                 "İsteğin yeniden açıldı; başka biri karşılayabilir."),
                         "/isteklerim");
             } else {
@@ -357,7 +399,7 @@ public class RequestService {
                 requests.save(r);
                 if (karsilayan != null)
                     notifications.notify(karsilayan, AskiBildirimi.TUR,
-                            AskiBildirimi.metin(kitap, bulusmaVardi, "istek", false, null),
+                            AskiBildirimi.metin(askida, kitap, bulusmaVardi, "istek", false, null),
                             "/karsiladiklarim");
             }
         }
@@ -380,7 +422,7 @@ public class RequestService {
         if (r.getFulfilledBy() != null) {
             notifications.notify(r.getFulfilledBy(), "request_delivered",
                     requester.getName() + ", \"" + r.getBook().getTitle() + "\" kitabını teslim aldı.",
-                    "/karsiladiklarim");
+                    "/karsiladiklarim", requester);
         }
     }
 
@@ -399,7 +441,7 @@ public class RequestService {
         String note = (message == null || message.isBlank()) ? "" : " Notu: \"" + message.trim() + "\"";
         notifications.notify(r.getFulfilledBy(), "thank_you",
                 requester.getName() + ", \"" + r.getBook().getTitle() + "\" için teşekkür etti." + note,
-                "/karsiladiklarim");
+                "/karsiladiklarim", requester);
     }
 
     /** Açık isteği kaldır. */

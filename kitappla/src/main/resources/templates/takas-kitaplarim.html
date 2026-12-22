@@ -41,7 +41,7 @@
     <div class="duo-sm">
       <div class="field">
         <label class="label" for="title">Kitap adı</label>
-        <input class="input" id="title" name="title" aria-label="Kitap adı" placeholder="Örn. Simyacı" required/>
+        <input class="input" id="title" name="title" maxlength="255" aria-label="Kitap adı" placeholder="Örn. Simyacı" required/>
       </div>
       <div class="field">
         <label class="label" for="author">Yazar</label>
@@ -72,7 +72,7 @@
     <div th:each="s : ${books}" class="card card-pad row gap-14" style="align-items:flex-start">
       <div th:if="${!s.book.hasCover()}" class="cover"
            th:style="'width:46px;height:64px;flex-shrink:0;padding:0;background:' + ${s.book.coverColor}"></div>
-      <img th:if="${s.book.hasCover()}" th:src="${s.book.coverUrl}" alt="" loading="lazy" decoding="async"
+      <img th:if="${s.book.hasCover()}" th:src="${s.book.kucukKapak}" alt="" loading="lazy" decoding="async"
            style="width:46px;height:64px;object-fit:cover;border-radius:7px;flex-shrink:0"/>
       <div style="flex:1">
         <div style="font-size:15px;font-weight:800" th:text="${s.book.title}">Kitap</div>

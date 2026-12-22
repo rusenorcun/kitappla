@@ -71,7 +71,7 @@ public class DonationController {
         try {
             // Elle girişte yüklenen görsel, linkten gelen kapağın önüne geçer.
             String kapak = coverService.resolve(coverFile, coverUrl);
-            Book book = bookService.findOrCreate(title, author, purchaseLink, kapak, description, donor.getId());
+            Book book = bookService.findOrCreate(title, author, purchaseLink, kapak, null, donor.getId());   // açıklama yalnızca bu bağışa aittir, kitabın ortak kaydına yazılmaz
             TargetLevel level = TargetLevel.HEPSI;
             if (targetLevel != null && !targetLevel.isBlank()) {
                 try {

@@ -76,19 +76,20 @@ public class UserService {
                          School school,
                          boolean wantsStudent, SchoolLevel level, String documentNo, String documentPath) {
         return register(name, email, rawPassword, address, phone, school,
-                wantsStudent, level, documentNo, documentPath, false);
+                wantsStudent, level, documentNo, documentPath, false, null);
     }
 
     /**
      * @param mobil kayıt mobil uygulamadan geldiyse true: doğrulama bağlantısı uygulamanın App Link
      *              yolundadır ({@code /uygulamada-ac/eposta-dogrula}); uygulama yüklüyse tarayıcıya
      *              uğramadan açılır ve onayı uygulama yapar
+     * @param kosulSurumu kabul edilen kullanım koşullarının sürümü; onayı denetleyici ister, burada kaydedilir
      */
     @Transactional
     public User register(String name, String email, String rawPassword, String address, String phone,
                          School school,
                          boolean wantsStudent, SchoolLevel level, String documentNo, String documentPath,
-                         boolean mobil) {
+                         boolean mobil, String kosulSurumu) {
         name = clean(name, 120);
         email = normalizeEmail(email);
         address = clean(address, 500);
@@ -123,6 +124,10 @@ public class UserService {
         u.setAddress(address);
         u.setPhone(phone);
         u.setSchool(school);
+        if (kosulSurumu != null) {
+            u.setTermsVersion(kosulSurumu);
+            u.setTermsAcceptedAt(java.time.Instant.now());
+        }
 
         if (isStudentEmail(email)) {
             u.setStudentEmail(email);
@@ -247,7 +252,9 @@ public class UserService {
 
         String n = clean(name, 120);
         if (n == null) throw new IllegalStateException("Ad boş olamaz.");
+        String eskiAd = u.getName();
         u.setName(n);
+        if (!n.equals(eskiAd)) notifications.adDegisti(u, eskiAd);
         if (address != null) u.setAddress(clean(address, 500));
         u.setPhone(clean(phone, 40));
         if (school != null) u.setSchool(school);

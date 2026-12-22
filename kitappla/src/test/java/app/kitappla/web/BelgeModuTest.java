@@ -100,7 +100,7 @@ class BelgeModuTest {
         var belge = new MockMultipartFile("document", "belge.pdf", "application/pdf", "%PDF-1.4 sahte-belge".getBytes());
         String eposta = "belgeli-" + UUID.randomUUID() + "@test.local";
 
-        mvc.perform(multipart("/register").file(belge).with(csrf())
+        mvc.perform(multipart("/register").file(belge).with(csrf()).param("acceptedTerms", "true")
                         .param("name", "Test Öğrenci")
                         .param("email", eposta)
                         .param("password", "sifre123")

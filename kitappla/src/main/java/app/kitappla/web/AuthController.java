@@ -26,9 +26,11 @@ public class AuthController {
     private final LoginAttemptService attempts;
     private final Features features;
     private final app.kitappla.service.DocumentService documentService;
+    private final app.kitappla.config.Yasal yasal;
 
     public AuthController(UserService userService, LoginAttemptService attempts, Features features,
-                          app.kitappla.service.DocumentService documentService) {
+                          app.kitappla.service.DocumentService documentService, app.kitappla.config.Yasal yasal) {
+        this.yasal = yasal;
         this.userService = userService;
         this.attempts = attempts;
         this.features = features;
@@ -57,6 +59,7 @@ public class AuthController {
                            @RequestParam(required = false) String schoolLevel,
                            @RequestParam(required = false) String documentNo,
                            @RequestParam(required = false) MultipartFile document,
+                           @RequestParam(required = false, defaultValue = "false") boolean acceptedTerms,
                             Model model,
                             org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
         // Belgeli başvuru kapalıyken kayıt formunda bu alanlar hiç gösterilmez;
@@ -65,6 +68,8 @@ public class AuthController {
 
         String documentPath = null;
         try {
+            if (!acceptedTerms)
+                throw new IllegalArgumentException(app.kitappla.api.dto.RegisterBody.KOSUL_ONAYI);
             if (wantsStudent && document != null && !document.isEmpty()) {
                 documentPath = documentService.save(document);
             }
@@ -75,7 +80,7 @@ public class AuthController {
                 } catch (IllegalArgumentException ignored) {}
             }
             var registered = userService.register(name, email, password, address, phone, School.of(school),
-                    wantsStudent, level, documentNo, documentPath);
+                    wantsStudent, level, documentNo, documentPath, false, yasal.getSurum());
             String mesaj = userService.registrationMessage(registered);
             if (mesaj != null) ra.addFlashAttribute("basari", mesaj);
             return "redirect:/login?kayit";

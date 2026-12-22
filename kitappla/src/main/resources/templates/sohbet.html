@@ -44,7 +44,7 @@
   </div>
 
   <form th:action="@{'/mesajlar/' + ${sohbet.id}}" method="post"
-        th:unless="${sohbet.archived}"
+        th:unless="${sohbet.archived or engelim != null}"
         class="row gap-8" style="margin-top:16px">
     <input class="input" name="body" required maxlength="2000" autocomplete="off" autofocus
            aria-label="Mesajın" placeholder="Mesaj yaz…" style="flex:1"/>
@@ -53,6 +53,14 @@
   <div th:if="${sohbet.archived}" class="alert" role="alert"
        style="margin-top:16px;font-weight:600">
     Bu sohbet arşivlenmiştir ve salt okunurdur. Geçmiş mesajları okuyabilirsin; yeni mesaj gönderilemez.
+  </div>
+
+  <div th:if="${engelim != null}" class="alert row gap-12" role="status"
+       style="margin-top:16px;font-weight:600;justify-content:space-between;flex-wrap:wrap">
+    <span>Bu üyeyi engelledin; birbirinize mesaj yazamazsınız.</span>
+    <form th:action="@{'/engellenenler/' + ${engelim.id} + '/kaldir'}" method="post" style="margin:0">
+      <button class="btn btn-soft btn-sm" type="submit">Engeli kaldır</button>
+    </form>
   </div>
 
   <div class="row gap-8" style="justify-content:space-between;margin-top:14px;flex-wrap:wrap">
@@ -65,6 +73,11 @@
     <a th:unless="${sohbet.yonetimSohbeti}" class="btn btn-soft btn-sm"
        th:href="@{'/sikayet/conversation/' + ${sohbet.id}(geri='/mesajlar/' + ${sohbet.id})}">
       Bu sohbeti şikâyet et</a>
+    <form th:unless="${sohbet.yonetimSohbeti or engelim != null or karsiTaraf.deleted}"
+          th:action="@{'/engelle/conversation/' + ${sohbet.id}(geri='/mesajlar/' + ${sohbet.id})}" method="post" style="margin:0"
+          onsubmit="return confirm('Bu üyeyi engellersen birbirinize yazamaz, birbirinizin ilanlarını göremezsiniz. Süren alışverişiniz iptal olmaz; istersen kendin iptal edebilirsin.')">
+      <button class="btn btn-soft btn-sm" type="submit">Üyeyi engelle</button>
+    </form>
     <a th:if="${sohbet.kind.name() == 'REPORT' and ben.admin}" class="btn btn-soft btn-sm"
        th:href="@{'/admin/sikayetler/' + ${sohbet.refId}}">
       Şikâyet detayına git →</a>

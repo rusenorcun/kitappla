@@ -140,7 +140,7 @@ public class GlobalExceptionHandler {
                     .body(new ApiError(raw, "UNAUTHORIZED", path(request)));
         }
         String kucuk = raw.toLowerCase(java.util.Locale.forLanguageTag("tr"));
-        if (kucuk.contains("e-posta") && (kucuk.contains("doğrula") || kucuk.contains("onayla"))) {
+        if (kucuk.contains("e-posta") && !kucuk.contains("zaten") && (kucuk.contains("doğrula") || kucuk.contains("onayla"))) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(new ApiError(raw, "EMAIL_NOT_VERIFIED", path(request)));
         }

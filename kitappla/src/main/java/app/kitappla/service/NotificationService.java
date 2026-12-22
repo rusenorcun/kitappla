@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class NotificationService {
@@ -34,14 +36,46 @@ public class NotificationService {
 
     @CacheEvict(cacheNames = OnbellekConfig.OKUNMAMIS_BILDIRIM, key = "#user.id", condition = "#user != null")
     public void notify(User user, String type, String message, String link) {
-        if (user == null) return;
+        notify(user, type, message, link, null);
+    }
+
+    /** @param adiGecen metinde adı geçen üye; adı değişince ya da hesabı silinince metin düzeltilir */
+    @CacheEvict(cacheNames = OnbellekConfig.OKUNMAMIS_BILDIRIM, key = "#user.id", condition = "#user != null")
+    public void notify(User user, String type, String message, String link, User adiGecen) {
+        if (user == null || user.isDeleted()) return;
         Notification n = new Notification();
         n.setUser(user);
         n.setType(type);
         n.setMessage(kisalt(message));
         n.setLink(link);
+        n.setAboutUserId(adiGecen == null ? null : adiGecen.getId());
         repo.save(n);
         commitSonrasi(() -> sseHub.publish(user.getId(), unreadCount(user)));
+    }
+
+    /** Üye adını değiştirdi: başkalarına gitmiş bildirimlerde de yeni adı görünür. */
+    @Transactional
+    public void adDegisti(User uye, String eskiAd) {
+        for (Notification n : repo.findByAboutUserId(uye.getId())) adiDegistir(n, eskiAd, uye.getName());
+    }
+
+    /** Üye siliniyor: mesaj önizlemesi taşıyan bildirimler silinir, kalanlarda adı kaldırılır. */
+    @Transactional
+    public void uyeSilindi(User uye) {
+        for (Notification n : repo.findByAboutUserId(uye.getId())) {
+            if ("mesaj".equals(n.getType())) {
+                repo.delete(n);
+            } else {
+                adiDegistir(n, uye.getName(), User.SILINMIS_AD);
+                n.setAboutUserId(null);
+            }
+        }
+    }
+
+    private static void adiDegistir(Notification n, String eskiAd, String yeniAd) {
+        // Tam ad olarak geçen yerler: "Ali" değişirken "Alinin" ya da "Vali" bozulmasın
+        Pattern ad = Pattern.compile("(?<!\\p{L})" + Pattern.quote(eskiAd) + "(?!\\p{L})");
+        n.setMessage(kisalt(ad.matcher(n.getMessage()).replaceAll(Matcher.quoteReplacement(yeniAd))));
     }
 
     public List<Notification> latest(User user) {
@@ -98,7 +132,7 @@ public class NotificationService {
      * tek başına sütun sınırından uzun olabiliyor. Taşan metin veritabanı hatasına yol açıp
      * çağıran işlemi (şikâyet sonuçlandırma, ilan kaldırma) geri alırdı; bu yüzden kırpılır.
      */
-    private static String kisalt(String message) {
+    static String kisalt(String message) {
         if (message == null) return null;
         return message.length() <= MAX_MESAJ ? message : message.substring(0, MAX_MESAJ - 1) + "…";
     }

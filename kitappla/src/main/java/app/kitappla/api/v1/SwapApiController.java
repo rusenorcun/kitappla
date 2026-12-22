@@ -167,6 +167,19 @@ public class SwapApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/swaps/{id}/meeting/confirm")
+    public ResponseEntity<Void> confirmMeeting(@PathVariable Long id, @Valid @RequestBody MeetingDecisionBody body) {
+        swapService.confirmMeeting(id, CurrentUser.require(), body.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder; isteği gönderen çağırırsa geri çeker. */
+    @PostMapping("/swaps/{id}/meeting/dismiss-change")
+    public ResponseEntity<Void> dismissMeetingChange(@PathVariable Long id, @Valid @RequestBody MeetingDecisionBody body) {
+        swapService.dismissMeetingChange(id, CurrentUser.require(), body.token());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/swaps/{id}/no-show")
     public ResponseEntity<Void> noShow(@PathVariable Long id) {
         User me = CurrentUser.require();

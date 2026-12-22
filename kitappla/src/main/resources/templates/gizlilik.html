@@ -3,75 +3,61 @@
 <head th:replace="~{fragments :: head(${marka.ad} + ' — Gizlilik')}"></head>
 <body>
 <div th:replace="~{fragments :: publicnav}"></div>
+<div th:replace="~{yasal-parcalar :: baslik('Gizlilik', 'Verilerin', false)}"></div>
 
-<div class="container-narrow" style="padding-top:56px; padding-bottom:20px; text-align:center;">
-  <div class="eyebrow" style="margin-bottom:10px">Gizlilik</div>
-  <h1 style="font-size:40px;font-weight:800;letter-spacing:-1px;margin:0">Verilerin</h1>
-  <p class="muted" style="font-weight:500;font-size:17px;line-height:1.7;margin:14px 0 0">
-    Kampüste buluşup kitabı teslim edebilmen için gereken en az bilgiyi tutuyoruz. Ne topladığımız ve kimin gördüğü aşağıda.
-  </p>
-</div>
-
-<div class="container-narrow" style="padding-bottom:56px; display:flex; flex-direction:column; gap:16px;">
+<div class="container-narrow yasal">
+  <p>Kampüste buluşup kitabı teslim edebilmen için gereken en az bilgiyi tutuyoruz. Bu sayfa kısa özettir; ayrıntılar
+    <a th:href="@{/aydinlatma}">Aydınlatma Metni</a>'nde.</p>
 
   <div class="card card-pad">
-    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">Ne topluyoruz</h2>
-    <ul class="muted" style="font-size:15px;font-weight:500;line-height:1.9;margin:0;padding-left:20px">
-      <li><strong>Ad ve e-posta</strong> — hesabın için zorunlu</li>
-      <li><strong>Şifre</strong> — düz metin olarak saklanmaz, yalnızca BCrypt özeti tutulur</li>
-      <li><strong>Telefon</strong> — isteğe bağlı; diğer üyelere gösterilmez, yalnızca şikâyet ve inceleme durumlarında moderatörlerin sana ulaşabilmesi için kullanılır.
-        Teslimler kampüste yüz yüze yapıldığı için fiziki ev adresi talep edilmez</li>
-      <li><strong>Öğrenci belgesi ve belge numarası</strong> — yalnızca öğrenci doğrulaması istersen</li>
-      <li><strong>Hareketlerin</strong> — bağışların, aldıkların, isteklerin, takasların ve bildirimlerin</li>
+    <h2>Ne topluyoruz</h2>
+    <ul>
+      <li><strong>Ad, e-posta, şifre ve okul:</strong> kayıtta istenir. Şifrenin kendisini değil, geri çevrilemeyen özetini saklarız.</li>
+      <li><strong>Telefon:</strong> isteğe bağlı.</li>
+      <li><strong>Okul e-postası ya da öğrenci belgesi:</strong> yalnızca öğrenci doğrulaması istersen. Belgedeki T.C. kimlik numaranı kapatarak yükleyebilirsin; dosya inceleme bitince silinir.</li>
+      <li><strong>Hareketlerin:</strong> ilanların, eşleşmelerin, buluşmaların, mesajların, bildirimlerin, şikâyetlerin ve engellediğin üyeler.</li>
+      <li><strong>Güvenlik kayıtları:</strong> başarısız giriş denemelerinde IP adresi ve maskelenmiş e-posta.</li>
     </ul>
-    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:12px 0 0">
-      Çerez olarak yalnızca oturum çerezi kullanılır. Takip, analitik ya da reklam çerezi yoktur.
-    </p>
+    <p>Ev adresi, konum ve rehber bilgisi istemeyiz. Reklam ya da analiz aracı kullanmayız.</p>
   </div>
 
   <div class="card card-pad">
-    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">Kim ne görüyor</h2>
-    <ul class="muted" style="font-size:15px;font-weight:500;line-height:1.9;margin:0;padding-left:20px">
-      <li><strong>Adın</strong> — bağış, istek ve takas ilanlarında diğer üyelere görünür</li>
-      <li><strong>Buluşma bilgisi</strong> — kararlaştırdığınız kampüs noktası ve saat yalnızca
-        <strong>eşleştiğin karşı tarafa</strong> gösterilir. Fiziki ev adresin sistemde tutulmadığı gibi kimseyle de paylaşılmaz</li>
-      <li><strong>Telefonun</strong> — diğer üyelere hiçbir şekilde gösterilmez; yalnızca bir şikâyet durumunda moderatörler tarafından sana ulaşmak için kullanılabilir</li>
-      <li><strong>E-postan</strong> — diğer üyelere hiçbir yerde gösterilmez</li>
-      <li><strong>Öğrenci belgen</strong> — herkese açık olarak servis edilmez; yalnızca yönetici,
-        yönetim panelinden görüntüleyebilir</li>
-      <li><strong>Mesajların</strong> — yalnızca yazıştığın kişiyle aranızdadır. Yönetim,
-        <strong>sadece şikâyet edilmiş</strong> bir sohbetin mesajlarını ve yalnızca şikâyet
-        açıkken okuyabilir; şikâyet kapatıldığında bu erişim kalkar. Şikâyet edilmemiş
-        sohbetler yönetime de kapalıdır</li>
+    <h2>Kim ne görüyor</h2>
+    <ul>
+      <li><strong>Adın:</strong> ilanlarında görünür. Bağış ve istek ilanlarını üye olmayanlar da görebilir.</li>
+      <li><strong>Okulun:</strong> istek ilanlarında adının yanında görünür.</li>
+      <li><strong>E-postan ve telefonun:</strong> diğer üyelere gösterilmez. Telefonunu yalnızca yönetim, şikâyet ya da uyuşmazlıkta sana ulaşmak için kullanır.</li>
+      <li><strong>Buluşma bilgisi ve mesajların:</strong> eşleştiğin kişiye açıktır. Yönetim bir eşleşme sohbetini ancak o sohbet hakkında açık bir şikâyet varken okuyabilir.</li>
+      <li><strong>Öğrenci belgen:</strong> yalnızca yönetici, inceleme sürerken görür.</li>
     </ul>
   </div>
 
   <div class="card card-pad">
-    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">Ne kadar saklanıyor</h2>
-    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:0">
-      Öğrenci belgen <strong>reddedilirse dosya diskten silinir</strong>; kaydında yalnızca başvurunun
-      reddedildiği bilgisi kalır. Hesabını sildirmek istersen yöneticiye başvurabilirsin; geçmiş bağış ve
-      teslimat kayıtların varsa bütünlük için hesap silinmez, askıya alınır.
-    </p>
+    <h2>Dış hizmetler</h2>
+    <ul>
+      <li>E-postalar <span th:text="${yasal.epostaSaglayici}">sağlayıcı</span> üzerinden gönderilir.</li>
+      <li>Bazı kapak görselleri doğrudan kitap satış sitesinden yüklenebilir; o site IP adresini görür.</li>
+    </ul>
+    <p>Verilerini satmayız.</p>
   </div>
 
   <div class="card card-pad">
-    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">Üçüncü taraflar</h2>
-    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:0">
-      Verilerin hiçbir üçüncü tarafa satılmaz veya aktarılmaz. Tek dış bağlantı, bir kitap için
-      alışveriş linki verdiğinde o sayfanın başlık ve kapak bilgisini okumak üzere yapılan istektir;
-      bu istekte kişisel bilgin gönderilmez.
-    </p>
+    <h2>Çerezler</h2>
+    <p>Yalnızca sitenin çalışması için gereken çerezleri kullanırız:</p>
+    <dl>
+      <dt>KITAPPLA_SESSION</dt><dd>Girişini açık tutar. Tarayıcı oturumu boyunca; sunucuda en çok 14 gün hareketsizlik.</dd>
+      <dt>kitappla-remember-me</dt><dd>“Beni hatırla”yı seçersen yeniden giriş yapmanı önler. 30 gün.</dd>
+    </dl>
+    <p>Mobil uygulama da giriş bilgisini telefonunda şifreli saklar. Bağlantı yokken açılabilsin diye son gördüğün verileri telefonda tutar; çıkış yapınca hesabına ait olanlar silinir.</p>
   </div>
 
-  <div class="card card-pad" style="background:var(--sage-soft);border-color:transparent">
-    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">Bu kurulum hakkında</h2>
-    <p style="font-size:15px;font-weight:500;line-height:1.7;margin:0;color:var(--sage-ink)">
-      [[${marka.ad}]] kendi sunucunda çalıştırılan açık bir projedir. Veriler, uygulamayı çalıştıran kişinin
-      sunucusunda tutulur ve sorumluluğu ona aittir. Verilerinle ilgili talepler için o kurulumun
-      yöneticisine ulaş.
-    </p>
+  <div class="card card-pad">
+    <h2>Hesabını silmek</h2>
+    <p>Web'de <strong>Hesap ayarları</strong>, uygulamada <strong>Profil</strong> ekranından hesabını hemen silebilirsin.
+      Ne silindiği ve ne kaldığı <a th:href="@{/hesap-silme}">hesap silme</a> sayfasında.</p>
   </div>
+
+  <div th:replace="~{yasal-parcalar :: iletisim}"></div>
 </div>
 
 <div th:replace="~{fragments :: footer}"></div>

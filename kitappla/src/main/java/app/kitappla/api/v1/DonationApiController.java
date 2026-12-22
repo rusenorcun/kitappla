@@ -51,10 +51,10 @@ public class DonationApiController {
             } catch (IllegalArgumentException ignored) {}
         }
 
-        Page<DonationView> sayfa = donationService.openDonations(
-                new DonationService.Filter(targetLevel, q, available), Sayfalama.of(page, size));
-
         User me = CurrentUser.get();
+        Page<DonationView> sayfa = donationService.openDonations(
+                new DonationService.Filter(targetLevel, q, available), me, Sayfalama.of(page, size));
+
         Map<Long, ClaimEligibility> uygunluklar = me == null ? Map.of()
                 : donationService.eligibilities(sayfa.getContent(), me);
 
@@ -85,7 +85,7 @@ public class DonationApiController {
                 body.author(),
                 body.purchaseLink(),
                 body.coverUrl(),
-                body.description(),
+                null,   // açıklama yalnızca bu ilana aittir, kitabın ortak kaydına yazılmaz
                 me.getId()
         );
 
@@ -202,6 +202,19 @@ public class DonationApiController {
         Instant at = Instant.parse(body.at());
         MeetingRequest req = new MeetingRequest(body.pointId(), body.note(), at);
         donationService.arrange(id, me, req);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/claims/{id}/meeting/confirm")
+    public ResponseEntity<Void> confirmMeeting(@PathVariable Long id, @Valid @RequestBody MeetingDecisionBody body) {
+        donationService.confirmMeeting(id, CurrentUser.require(), body.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder; isteği gönderen çağırırsa geri çeker. */
+    @PostMapping("/claims/{id}/meeting/dismiss-change")
+    public ResponseEntity<Void> dismissMeetingChange(@PathVariable Long id, @Valid @RequestBody MeetingDecisionBody body) {
+        donationService.dismissMeetingChange(id, CurrentUser.require(), body.token());
         return ResponseEntity.noContent().build();
     }
 

@@ -86,6 +86,21 @@ class CatalogPagesTest {
     }
 
     @Test
+    void uygunFiltresiKapatilabilir() throws Exception {
+        // İşaretli kutu iki değeri de gönderir (kutu + gizli alan); kutununki geçerli olmalı.
+        mvc.perform(get("/kesfet/liste").param("available", "true", "false"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .model().attribute("available", true));
+        // Kutu kapalıyken yalnızca gizli alan gider; form onu taşımazsa varsayılan (açık) geri gelirdi.
+        mvc.perform(get("/kesfet").param("available", "false"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .model().attribute("available", false))
+                .andExpect(content().string(containsString("type=\"hidden\" name=\"available\" value=\"false\"")))
+                .andExpect(content().string(containsString("input delay:300ms from:#q")));
+    }
+
+    @Test
     void kitapDetayiAcilirVeOncelikDurumunuGosterir() throws Exception {
         mvc.perform(get("/kitap/" + seeded.getId()))
                 .andExpect(status().isOk())

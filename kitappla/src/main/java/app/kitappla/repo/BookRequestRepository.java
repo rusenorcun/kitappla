@@ -22,6 +22,7 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            join fetch r.student
            left join fetch r.fulfilledBy
            left join fetch r.meeting.point
+           left join fetch r.meeting.changePoint
            where r.status = :status
            order by r.createdAt desc
            """)
@@ -34,10 +35,14 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            join fetch r.student st
            left join fetch r.fulfilledBy
            left join fetch r.meeting.point
+           left join fetch r.meeting.changePoint
            where (r.status = app.kitappla.domain.RequestStatus.OPEN
                   or (r.status = app.kitappla.domain.RequestStatus.FULFILLED and r.meeting.arrangedAt is null))
              and st.blocked = false
-             and (lower(b.title) like :desen or lower(b.author) like :desen)
+             and not exists (select e.id from UserBlock e
+                   where (e.blocker.id = :bakan and e.blocked.id = st.id)
+                      or (e.blocked.id = :bakan and e.blocker.id = st.id))
+             and (lower(b.title) like :desen escape '\\' or lower(b.author) like :desen escape '\\')
            order by r.createdAt desc, r.id desc
            """,
            countQuery = """
@@ -45,9 +50,12 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            where (r.status = app.kitappla.domain.RequestStatus.OPEN
                   or (r.status = app.kitappla.domain.RequestStatus.FULFILLED and r.meeting.arrangedAt is null))
              and r.student.blocked = false
-             and (lower(b.title) like :desen or lower(b.author) like :desen)
+             and not exists (select e.id from UserBlock e
+                   where (e.blocker.id = :bakan and e.blocked.id = r.student.id)
+                      or (e.blocked.id = :bakan and e.blocker.id = r.student.id))
+             and (lower(b.title) like :desen escape '\\' or lower(b.author) like :desen escape '\\')
            """)
-    Page<BookRequest> findOpenPage(@Param("desen") String desen, Pageable pageable);
+    Page<BookRequest> findOpenPage(@Param("desen") String desen, @Param("bakan") long bakan, Pageable pageable);
 
     @Query("""
            select r from BookRequest r
@@ -55,6 +63,7 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            join fetch r.student
            left join fetch r.fulfilledBy
            left join fetch r.meeting.point
+           left join fetch r.meeting.changePoint
            where r.student = :student
            order by r.createdAt desc
            """)
@@ -66,6 +75,7 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            join fetch r.student
            left join fetch r.fulfilledBy
            left join fetch r.meeting.point
+           left join fetch r.meeting.changePoint
            where r.fulfilledBy = :user
            order by r.fulfilledAt desc
            """)
@@ -77,17 +87,21 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            join fetch r.student
            left join fetch r.fulfilledBy
            left join fetch r.meeting.point
+           left join fetch r.meeting.changePoint
            where r.id = :id
            """)
     Optional<BookRequest> findByIdWithDetails(@Param("id") Long id);
 
+    /**
+     * Satırı kilitleyip güncel hâlini okur. Sorguda bilerek {@code left join fetch} yoktur: PostgreSQL dış birleşimli
+     * sorguyu kilitleyemediği için Hibernate önce kilitsiz okuyup sonra ayrıca kilitliyor, kilidi beklerken
+     * değişen durum da eski hâliyle görünüyordu. İsteğe bağlı ilişkiler işlem içinde gerektiğinde yüklenir.
+     */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("""
            select r from BookRequest r
            join fetch r.book
            join fetch r.student
-           left join fetch r.fulfilledBy
-           left join fetch r.meeting.point
            where r.id = :id
            """)
     Optional<BookRequest> findByIdWithDetailsForUpdate(@Param("id") Long id);
@@ -98,6 +112,7 @@ public interface BookRequestRepository extends JpaRepository<BookRequest, Long> 
            join fetch r.student
            left join fetch r.fulfilledBy
            left join fetch r.meeting.point
+           left join fetch r.meeting.changePoint
            where r.status = :status
              and r.meeting.arrangedAt is not null
              and r.meeting.remindedAt is null

@@ -4,6 +4,7 @@ import app.kitappla.domain.AuthToken;
 import app.kitappla.domain.TokenType;
 import app.kitappla.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,4 +23,8 @@ public interface AuthTokenRepository extends JpaRepository<AuthToken, Long> {
     long countByUserAndTypeAndCreatedAtAfter(User user, TokenType type, Instant after);
 
     void deleteByUser(User user);
+
+    @Modifying
+    @Query("delete from AuthToken t where t.expiresAt < :once")
+    int suresiGecenleriSil(@Param("once") Instant once);
 }

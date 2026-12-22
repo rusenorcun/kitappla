@@ -28,8 +28,9 @@ class RequestServiceTest {
     @Autowired app.kitappla.repo.ConversationRepository conversations;
 
     private void reopen(BookRequest request, User requester, User fulfiller) {
-        requestService.arrange(request.getId(), fulfiller, new MeetingRequest(
-                null, "Kütüphane", java.time.Instant.now().plusSeconds(86400)));
+        requestService.confirmMeeting(request.getId(), requester, requestService.arrange(request.getId(), fulfiller,
+                new MeetingRequest(null, "Kütüphane", java.time.Instant.now().plusSeconds(86400)))
+                .getMeeting().getApprovalToken());
         BookRequest arranged = requests.findByIdWithDetails(request.getId()).orElseThrow();
         arranged.getMeeting().setAt(java.time.Instant.now().minusSeconds(60));
         requests.save(arranged);
@@ -374,17 +375,19 @@ class RequestServiceTest {
     }
 
     @Test
-    void bulusmaKaydedildiktenSonraIptalEdilemez() {
+    void bulusmaOnaylandiktanSonraIptalEdilemez() {
         User isteyen = user("isteyen-kilit", true, "Ankara");
         User karsilayan = user("karsilayan-kilit", false, "İzmir");
         Book b = bookService.findOrCreate("Kilit Testi " + java.util.UUID.randomUUID(), "Yazar", null, null, null, null);
         BookRequest r = requestService.create(isteyen, b, null);
 
         requestService.fulfill(r.getId(), karsilayan, DonationSource.OWN);
-        requestService.arrange(r.getId(), karsilayan, new MeetingRequest(null, "Giriş kapısı", java.time.Instant.now().plusSeconds(3600)));
+        requestService.confirmMeeting(r.getId(), isteyen, requestService.arrange(r.getId(), karsilayan,
+                new MeetingRequest(null, "Giriş kapısı", java.time.Instant.now().plusSeconds(3600)))
+                .getMeeting().getApprovalToken());
 
         assertThatThrownBy(() -> requestService.cancelFulfillment(r.getId(), karsilayan))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Buluşma kaydedildikten sonra");
+                .hasMessageContaining("Buluşma onaylandıktan sonra");
     }
 }

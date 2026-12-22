@@ -39,6 +39,17 @@
     </div>
   </form>
 
+  <form th:action="@{'/engelle/' + ${tur} + '/' + ${refId}}" method="post" class="card card-pad row gap-12"
+        style="margin-top:18px;justify-content:space-between;flex-wrap:wrap"
+        onsubmit="return confirm('Bu üye engellensin mi? Birbirinize yazamaz, birbirinizin ilanlarını göremezsiniz.')">
+    <input type="hidden" name="geri" th:value="${geri}"/>
+    <div style="flex:1;min-width:200px">
+      <div style="font-size:14px;font-weight:800">Bu üyeyle karşılaşmak istemiyor musun?</div>
+      <div class="muted" style="font-size:13px;font-weight:500">Engelleyebilirsin. Kendisine haber verilmez.</div>
+    </div>
+    <button class="btn btn-soft btn-sm" type="submit">Üyeyi engelle</button>
+  </form>
+
   <p class="muted" style="font-size:12px;font-weight:500;margin-top:18px;line-height:1.6">
     Şikâyetin yönetime iletilir ve inceleme süreci başlar. Şikâyet sonrası yönetimle mesajlaşarak ek bilgi veya destek alabilirsin.
     Sohbet şikâyetlerinde yönetim incelemek için yalnızca ilgili sohbet mesajlarını görebilir; diğer sohbetler kapalı kalır.

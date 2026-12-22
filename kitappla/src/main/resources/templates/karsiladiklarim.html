@@ -24,7 +24,7 @@
       <div class="row gap-16">
         <div th:if="${!r.book.hasCover()}" class="cover"
              th:style="'width:50px;height:70px;flex-shrink:0;padding:0;background:' + ${r.book.coverColor}"></div>
-        <img th:if="${r.book.hasCover()}" th:src="${r.book.coverUrl}" alt="" loading="lazy" decoding="async"
+        <img th:if="${r.book.hasCover()}" th:src="${r.book.kucukKapak}" alt="" loading="lazy" decoding="async"
              style="width:50px;height:70px;object-fit:cover;border-radius:7px;flex-shrink:0"/>
         <div style="flex:1">
           <div style="font-size:16px;font-weight:800" th:text="${r.book.title}">Kitap</div>
@@ -39,7 +39,7 @@
                      : (${r.status.name() == 'NO_SHOW'} ? 'Gelinmedi · kapandı'
                      : (${r.status.name() == 'CANCELLED'} ? 'İptal edildi · karşı taraf askıya alındı'
                      : (${r.status.name() == 'SHIPPED'} ? 'Kargoda'
-                     : (${r.status.name() == 'ARRANGED'} ? 'Buluşma ayarlandı'
+                     : (${r.status.name() == 'ARRANGED'} ? (${r.meeting.confirmed} ? 'Buluşma ayarlandı' : 'Buluşma önerildi')
                      : (${features.shipping} ? 'Kargo bekleniyor' : 'Buluşma bekleniyor')))))">Durum</span>
       </div>
 
@@ -76,8 +76,8 @@
             <th:block th:if="${r.status.name() != 'DELIVERED' and r.status.name() != 'NO_SHOW' and r.status.name() != 'CANCELLED'}">
               <form th:replace="~{bulusma-fragments :: gelmediFormu('/gelmedi/istek/' + ${r.id}, ${r.meeting}, '/karsiladiklarim')}"></form>
             </th:block>
-            <!-- Buluşma tarihi belirlenip kaydedilmediği sürece iptal et butonu -->
-            <form th:if="${r.status.name() == 'FULFILLED' and !r.meeting.arranged}"
+            <!-- Buluşma iki tarafça onaylanmadığı sürece iptal et butonu -->
+            <form th:if="${(r.status.name() == 'FULFILLED' or r.status.name() == 'ARRANGED') and !r.meeting.confirmed}"
                   th:action="@{'/istek/' + ${r.id} + '/iptal'}" method="post" style="margin:0"
                   onsubmit="return confirm('Bu isteği karşılamaktan vazgeçmek istediğinden emin misin? İstek yeniden açık duruma gelecektir.')">
               <input type="hidden" name="geri" value="/karsiladiklarim"/>

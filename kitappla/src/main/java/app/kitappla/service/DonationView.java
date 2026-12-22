@@ -34,7 +34,8 @@ public record DonationView(Donation donation, long claimed, long remaining) {
         long hours = (minutes % (60 * 24)) / 60;
         long mins = minutes % 60;
         if (days > 0) return days + "g " + hours + "s";
-        if (hours > 0) return hours + "s " + mins + "dk";
+        // Onar dakikalık adım: her dakika değişen metin, liste yanıtının ETag'ini de her dakika bozardı.
+        if (hours > 0) return hours + "s " + (mins / 10 * 10) + "dk";
         return mins + "dk";
     }
 }

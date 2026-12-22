@@ -37,6 +37,7 @@ public class MessageService {
     private final NotificationService notifications;
     private final SseHub sse;
     private final CacheManager cacheManager;
+    private final app.kitappla.repo.UserBlockRepository engeller;
 
     private final app.kitappla.config.Marka marka;
 
@@ -44,7 +45,9 @@ public class MessageService {
                           ClaimRepository claims, BookRequestRepository requests,
                           SwapOfferRepository offers, ReportRepository reports,
                           UserRepository users, NotificationService notifications, SseHub sse,
-                          CacheManager cacheManager, app.kitappla.config.Marka marka) {
+                          CacheManager cacheManager, app.kitappla.config.Marka marka,
+                          app.kitappla.repo.UserBlockRepository engeller) {
+        this.engeller = engeller;
         this.marka = marka;
         this.conversations = conversations;
         this.messages = messages;
@@ -119,6 +122,8 @@ public class MessageService {
     private User[] dogrula(User a, User b, User me) {
         if (!a.getId().equals(me.getId()) && !b.getId().equals(me.getId()))
             throw new IllegalStateException("Bu sohbet sana ait değil.");
+        if (a.isDeleted() || b.isDeleted())
+            throw new IllegalStateException("Karşı taraf hesabını sildiği için mesajlaşma kapalı.");
         return new User[]{a, b};
     }
 
@@ -245,6 +250,9 @@ public class MessageService {
         Conversation stored = conversations.findByIdWithUsers(c.getId())
                 .orElseThrow(() -> new IllegalStateException("Sohbet bulunamadı."));
         boolean sideA = checkAccess(stored, me);
+        // Açık sohbet birkaç saniyede bir yenilenir; yeni mesaj yoksa her yenilemede satır güncellenmesin
+        Instant okundu = sideA ? stored.getLastReadA() : stored.getLastReadB();
+        if (okundu != null && (stored.getLastMessageAt() == null || !stored.getLastMessageAt().isAfter(okundu))) return;
         Instant now = Instant.now();
         if (sideA) {
             stored.setLastReadA(now);
@@ -265,6 +273,8 @@ public class MessageService {
                 .orElseThrow(() -> new IllegalStateException("Sohbet bulunamadı."));
         boolean sideA = checkAccess(c, me);
         if (c.isArchived()) throw new IllegalStateException("Bu sohbet arşivlendi.");
+        if (!c.isYonetimSohbeti() && engeller.aralarindaVar(c.getUserA().getId(), c.getUserB().getId()))
+            throw new IllegalStateException(EngelService.MESAJ_KAPALI);
 
         String metin = body == null ? null : body.trim();
         if (metin == null || metin.isEmpty())
@@ -309,7 +319,7 @@ public class MessageService {
         }
         if (recipient != null) notifications.notify(recipient, "mesaj",
                 senderName + " sana mesaj gönderdi: \"" + kisalt(metin) + "\"",
-                "/mesajlar/" + sohbetId);
+                "/mesajlar/" + sohbetId, me);
         return m;
     }
 

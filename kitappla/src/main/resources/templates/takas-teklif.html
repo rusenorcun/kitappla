@@ -13,7 +13,7 @@
   <div class="card card-pad row gap-14" style="margin-bottom:18px">
     <div th:if="${!target.book.hasCover()}" class="cover"
          th:style="'width:56px;height:80px;flex-shrink:0;padding:0;background:' + ${target.book.coverColor}"></div>
-    <img th:if="${target.book.hasCover()}" th:src="${target.book.coverUrl}" alt=""
+    <img th:if="${target.book.hasCover()}" th:src="${target.book.kucukKapak}" alt=""
          style="width:56px;height:80px;object-fit:cover;border-radius:7px;flex-shrink:0"/>
     <div style="flex:1">
       <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase">Alacağın</div>

@@ -35,7 +35,7 @@ public class YonetimAlanAdiFiltresi extends OncePerRequestFilter {
     /** Yönetim alan adında /admin dışında açık kalan yollar. */
     private static final List<String> YONETIMDE_ACIK = List.of(
             "/login", "/logout", "/error", "/saglik", "/favicon.ico", "/favicon.svg",
-            "/css/", "/js/", "/webjars/", "/uploads/covers/", "/mesajlar", "/bildirimler");
+            "/css/", "/js/", "/fonts/", "/webjars/", "/uploads/covers/", "/mesajlar", "/bildirimler");
 
     private final Marka marka;
 

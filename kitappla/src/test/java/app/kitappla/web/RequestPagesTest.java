@@ -110,7 +110,7 @@ class RequestPagesTest {
         mvc.perform(get("/karsiladiklarim").with(user(as(karsilayan))))
                 .andExpect(content().string(not(containsString("Ankara Çankaya 99"))))
                 .andExpect(content().string(not(containsString("Kargoya verdim"))))
-                .andExpect(content().string(containsString("Buluşma ayarla")));
+                .andExpect(content().string(containsString("Buluşma öner")));
 
         // Üçüncü bir kişi görmez
         User yabanci = mk("yabanci", "Bursa");
@@ -128,7 +128,7 @@ class RequestPagesTest {
 
         // Yüz yüze teslimde önce buluşma ayarlanır
         mvc.perform(get("/isteklerim").with(user(as(isteyen))))
-                .andExpect(content().string(containsString("Buluşma ayarla")));
+                .andExpect(content().string(containsString("Buluşma öner")));
 
         mvc.perform(post("/bulusma/istek/" + r.getId()).with(user(as(isteyen))).with(csrf())
                         .param("note", "Yemekhane önü")

@@ -51,4 +51,11 @@ public class Book {
     public boolean hasCover() {
         return coverUrl != null && !coverUrl.isBlank();
     }
+
+    /** Liste ve kartlar için kapağın küçük boyu; dış adresteki kapakların küçük boyu yoktur, adres aynen döner. */
+    @Transient
+    public String getKucukKapak() {
+        String on = "/uploads/covers/";
+        return coverUrl != null && coverUrl.startsWith(on) ? on + "kucuk/" + coverUrl.substring(on.length()) : coverUrl;
+    }
 }

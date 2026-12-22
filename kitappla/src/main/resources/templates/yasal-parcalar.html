@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Politika sayfalarının ortak başlığı -->
+<div th:fragment="baslik(etiket, baslik, surumlu)" class="container-narrow" style="padding-top:48px;padding-bottom:20px">
+  <div class="eyebrow" style="margin-bottom:10px" th:text="${etiket}">Etiket</div>
+  <h1 class="yasal-baslik" th:text="${baslik}">Başlık</h1>
+  <p th:if="${surumlu}" class="muted" style="font-size:14px;font-weight:600;margin:10px 0 0">
+    Yürürlük tarihi: <span th:text="${yasal.yururluk}">tarih</span> · Sürüm: <span th:text="${yasal.surum}">1.0</span></p>
+  <div th:if="${yasal.taslak}" class="alert alert-error" role="note" style="margin:18px 0 0">
+    Bu metin henüz taslaktır. Köşeli parantezli bilgiler yayından önce tamamlanacak.
+  </div>
+</div>
+
+<div th:fragment="iletisim" class="card card-pad">
+  <h2>Sorumlu ve iletişim</h2>
+  <p><span th:text="${yasal.sorumlu}">Ad Soyad</span><br/>
+    <span th:text="${yasal.adres}">Adres</span><br/>
+    <a th:href="'mailto:' + ${marka.iletisimEpostasi()}" th:text="${marka.iletisimEpostasi()}">eposta</a></p>
+</div>
+</body>
+</html>

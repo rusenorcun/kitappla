@@ -4,16 +4,14 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title th:text="${title}">Başlık</title>  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg(v=1)}"/>
-  <!-- Yazı tipi: bağlantılar erken açılır, CSS ile paralel iner; display=swap ile metin beklemeden görünür -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap"/>
+  <!-- Yazı tipi kendi sunucumuzdan gelir (@font-face kitappla.css'te); CSS ile paralel insin diye önden istenir -->
+  <link rel="preload" as="font" type="font/woff" th:href="@{/fonts/plus-jakarta-sans.woff(v=1)}" crossorigin="anonymous"/>
   <!-- HTMX isteklerinin CSRF jetonu. Yalnızca oturum açmış kullanıcıya basılır: jetonu okumak
        oturum yaratır ve anonim ziyaretçinin oturumu sunucu belleğinde günlerce kalırdı.
        Anonim sayfalardaki formlar (giriş, kayıt) jetonu kendi gizli alanında taşır. -->
   <meta sec:authorize="isAuthenticated()" name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
   <meta sec:authorize="isAuthenticated()" name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
-  <link rel="stylesheet" th:href="@{/css/kitappla.css(v=2)}"/>
+  <link rel="stylesheet" th:href="@{/css/kitappla.css(v=3)}"/>
   <script defer th:src="@{/webjars/htmx.org/1.9.12/dist/htmx.min.js}"></script>
   <script th:inline="javascript">
     document.addEventListener('htmx:configRequest', function (e) {
@@ -281,7 +279,10 @@
   <div class="links">
     <a th:href="@{/sss}">SSS</a>
     <a th:href="@{/kurallar}">Kurallar</a>
+    <a th:href="@{/kosullar}">Koşullar</a>
     <a th:href="@{/gizlilik}">Gizlilik</a>
+    <a th:href="@{/aydinlatma}">Aydınlatma</a>
+    <a th:href="@{/hesap-silme}">Hesap silme</a>
     <a th:href="@{/iletisim}">İletişim</a>
   </div>
   <span class="muted" style="font-size:13px" th:text="'© ' + ${#dates.year(#dates.createNow())} + ' ' + ${marka.ad}">© Marka</span>

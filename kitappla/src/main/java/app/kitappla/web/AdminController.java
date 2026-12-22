@@ -144,14 +144,15 @@ public class AdminController {
 
     @PostMapping("/uyeler/{id}/askiya-al")
     public String askiyaAl(@AuthenticationPrincipal AppUserDetails principal,
-                           @PathVariable Long id, RedirectAttributes ra) {
-        return uyeIslemi(ra, () -> admin.setBlocked(principal.getUser(), id, true), "askıya alındı");
+                           @PathVariable Long id, @RequestParam(required = false) String reason,
+                           RedirectAttributes ra) {
+        return uyeIslemi(ra, () -> admin.setBlocked(principal.getUser(), id, true, reason), "askıya alındı");
     }
 
     @PostMapping("/uyeler/{id}/aktif-et")
     public String aktifEt(@AuthenticationPrincipal AppUserDetails principal,
                           @PathVariable Long id, RedirectAttributes ra) {
-        return uyeIslemi(ra, () -> admin.setBlocked(principal.getUser(), id, false), "yeniden aktif");
+        return uyeIslemi(ra, () -> admin.setBlocked(principal.getUser(), id, false, null), "yeniden aktif");
     }
 
     @PostMapping("/uyeler/{id}/yetki-ver")

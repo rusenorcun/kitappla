@@ -40,7 +40,7 @@ public class CatalogController {
 
     private Page<DonationView> load(String level, String q, boolean onlyAvailable, int sayfa) {
         return donationService.openDonations(
-                new DonationService.Filter(parseLevel(level), q, onlyAvailable),
+                new DonationService.Filter(parseLevel(level), q, onlyAvailable), CurrentUser.get(),
                 ListeSayfasi.of(sayfa));
     }
 
@@ -87,7 +87,7 @@ public class CatalogController {
         model.addAttribute("d", view);
         model.addAttribute("eligibility", eligibility);
         // İlk 7 kayıt yeterli: bakılan bağış aralarında olabilir, en fazla 6 tane gösterilir
-        model.addAttribute("benzer", donationService.openDonations(DonationService.Filter.none(), PageRequest.of(0, 7))
+        model.addAttribute("benzer", donationService.openDonations(DonationService.Filter.none(), user, PageRequest.of(0, 7))
                 .stream()
                 .filter(v -> !v.getId().equals(id))
                 .limit(6).toList());

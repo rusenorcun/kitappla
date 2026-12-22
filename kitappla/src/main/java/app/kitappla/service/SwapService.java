@@ -42,12 +42,15 @@ public class SwapService {
     private final DonationRepository donations;
     private final NotificationService notifications;
     private final app.kitappla.repo.ConversationRepository conversations;
+    private final app.kitappla.repo.UserBlockRepository engeller;
 
     public SwapService(Features features, MeetingService meetings, PickupPointService points,
                        UserRepository users, SwapBookRepository swapBooks,
                        SwapOfferRepository offers, DonationRepository donations,
                        NotificationService notifications,
-                       app.kitappla.repo.ConversationRepository conversations) {
+                       app.kitappla.repo.ConversationRepository conversations,
+                       app.kitappla.repo.UserBlockRepository engeller) {
+        this.engeller = engeller;
         this.conversations = conversations;
         this.features = features;
         this.meetings = meetings;
@@ -223,7 +226,7 @@ public class SwapService {
         if (target.getUser().getId().equals(me.getId()))
             throw new IllegalStateException("Kendi kitabına teklif veremezsin.");
         // Askıdaki üye giriş yapamaz; teklife hiç cevap veremezdi
-        if (target.getUser().isBlocked())
+        if (target.getUser().isBlocked() || engeller.aralarindaVar(me.getId(), target.getUser().getId()))
             throw new IllegalStateException("Bu kitap şu an takasa açık değil.");
         if (features.isAddress() && (me.getAddress() == null || me.getAddress().isBlank()))
             throw new IllegalStateException("Takas için profilinden teslimat adresi eklemelisin.");
@@ -249,7 +252,7 @@ public class SwapService {
         notifications.notify(target.getUser(), "swap_offer",
                 me.getName() + " sana takas teklif etti: \"" + offered.getBook().getTitle()
                         + "\" ↔ \"" + target.getBook().getTitle() + "\"",
-                "/takas/teklifler/" + o.getId());
+                "/takas/teklifler/" + o.getId(), me);
         return o;
     }
 
@@ -279,6 +282,8 @@ public class SwapService {
             throw new IllegalStateException("Bu teklif sana gelmedi.");
         if (o.getStatus() != OfferStatus.PENDING)
             throw new IllegalStateException("Bu teklif zaten yanıtlanmış.");
+        if (engeller.aralarindaVar(me.getId(), o.getFromUser().getId()))
+            throw new IllegalStateException("Bu teklif kabul edilemiyor.");
         // İki ilan da hâlâ takasta olmalı: kapatılmış bir kitap teklif üzerinden geri açılmasın.
         if (o.getOfferedSwapBook().getStatus() != SwapBookStatus.OPEN
                 || o.getTargetSwapBook().getStatus() != SwapBookStatus.OPEN)
@@ -312,7 +317,7 @@ public class SwapService {
         notifications.notify(o.getFromUser(), "swap_accepted", features.isShipping()
                 ? me.getName() + " takas teklifini kabul etti. Adresler paylaşıldı; kitabı kargolayabilirsin."
                 : me.getName() + " takas teklifini kabul etti. Kampüste bir buluşma ayarlayıp kitapları karşılıklı teslim edebilirsiniz.",
-                "/takas/teklifler/" + o.getId());
+                "/takas/teklifler/" + o.getId(), me);
         return o;
     }
 
@@ -367,26 +372,48 @@ public class SwapService {
         return o;
     }
 
+    private static final String KONU = "takasınız için";
+
     /**
-     * Takas buluşmasını ayarlar ya da günceller. Taraflardan ikisi de yapabilir.
+     * Takas buluşması önerir ya da onaylı buluşma için değişiklik ister. Taraflardan ikisi de yapabilir.
      * Takasta tek bir buluşmada karşılıklı teslim yapılır.
      */
     @Transactional
     public SwapOffer arrange(Long offerId, User me, MeetingRequest request) {
+        SwapOffer o = bulusmaIcinKilitle(offerId, me);
+        MeetingService.Sonuc sonuc = meetings.apply(o.getMeeting(), request, me);
+        offers.save(o);
+        meetings.notifyApplied(counterpart(o, me), me, sonuc, o.getMeeting(),
+                sonuc == MeetingService.Sonuc.ONERILDI ? "Takasınız için" : KONU, "/takas/teklifler/" + o.getId());
+        return o;
+    }
+
+    /** Karşı tarafın buluşma önerisini ya da değişiklik isteğini onaylar. */
+    @Transactional
+    public void confirmMeeting(Long offerId, User me, String token) {
+        SwapOffer o = bulusmaIcinKilitle(offerId, me);
+        meetings.confirm(o.getMeeting(), me, token);
+        offers.save(o);
+        meetings.notifyConfirmed(counterpart(o, me), me, o.getMeeting(), KONU, "/takas/teklifler/" + o.getId());
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder ya da (isteyen) geri çeker. */
+    @Transactional
+    public void dismissMeetingChange(Long offerId, User me, String token) {
+        SwapOffer o = bulusmaIcinKilitle(offerId, me);
+        boolean vazgecti = meetings.dismissChange(o.getMeeting(), me, token);
+        offers.save(o);
+        meetings.notifyDismissed(counterpart(o, me), me, vazgecti, o.getMeeting(), KONU,
+                "/takas/teklifler/" + o.getId());
+    }
+
+    private SwapOffer bulusmaIcinKilitle(Long offerId, User me) {
         SwapOffer o = offers.findByIdWithDetailsForUpdate(offerId)
                 .orElseThrow(() -> new IllegalStateException("Teklif bulunamadı."));
         if (o.getStatus() != OfferStatus.ACCEPTED)
             throw new IllegalStateException("Yalnızca kabul edilmiş takasta buluşma ayarlanabilir.");
         if (!o.getFromUser().getId().equals(me.getId()) && !o.getToUser().getId().equals(me.getId()))
             throw new IllegalStateException("Bu takas sana ait değil.");
-
-        meetings.apply(o.getMeeting(), request);
-        offers.save(o);
-
-        User other = counterpart(o, me);
-        notifications.notify(other, "meeting_arranged",
-                "Takas buluşması ayarlandı: " + meetings.summary(o.getMeeting()),
-                "/takas/teklifler/" + o.getId());
         return o;
     }
 
@@ -421,7 +448,7 @@ public class SwapService {
         notifications.notify(other, "swap_shipped", features.isShipping()
                 ? me.getName() + " takas kitabını kargoya verdi."
                 : me.getName() + " kitabı teslim ettiğini onayladı.",
-                "/takas/teklifler/" + o.getId());
+                "/takas/teklifler/" + o.getId(), me);
 
         if (o.getFromShippedAt() != null && o.getToShippedAt() != null) {
             o.setStatus(OfferStatus.COMPLETED);
@@ -432,7 +459,10 @@ public class SwapService {
         offers.save(o);
     }
 
-    /** Karşı taraf takas buluşmasına gelmedi. Takas iptal olur, kitaplar geri açılır. */
+    /**
+     * Karşı taraf takas buluşmasına gelmedi. Takas iptal olur, kitaplar geri açılır. Öneri hiç
+     * yanıtlanmadıysa takas aynı şekilde kapanır ama kimse cezalandırılmaz.
+     */
     @Transactional
     public SwapOffer noShow(Long offerId, User bildiren) {
         SwapOffer o = offers.findByIdWithDetailsForUpdate(offerId)
@@ -444,10 +474,7 @@ public class SwapService {
             throw new IllegalStateException("Bu takas sana ait değil.");
         if (o.getFromShippedAt() != null || o.getToShippedAt() != null)
             throw new IllegalStateException("Taraflardan biri teslimi onayladığı için gelinmedi bildirilemez.");
-        if (!o.getMeeting().isArranged())
-            throw new IllegalStateException("Önce bir buluşma ayarlanmış olmalı.");
-        if (o.getMeeting().getAt() != null && Instant.now().isBefore(o.getMeeting().getAt()))
-            throw new IllegalStateException("Buluşma saati daha gelmedi.");
+        boolean gelmedi = meetings.checkNoShow(o.getMeeting(), bildiren);
 
         o.setStatus(OfferStatus.CANCELLED);
         o.setDecidedAt(Instant.now());
@@ -468,6 +495,10 @@ public class SwapService {
         }
 
         User karsi = counterpart(o, bildiren);
+        if (!gelmedi) {
+            meetings.notifyUnanswered(karsi, bildiren, KONU, "/takas/takaslarim");
+            return o;
+        }
         User gelmeyen = users.findByIdForUpdate(karsi.getId()).orElse(karsi);
         gelmeyen.setNoShowCount(gelmeyen.getNoShowCount() + 1);
         users.save(gelmeyen);
@@ -517,7 +548,7 @@ public class SwapService {
             String kitap = karsiKitap.getBook().getTitle();
             if (!kabulEdilmisti) {
                 notifications.notify(karsiTaraf, AskiBildirimi.TUR,
-                        AskiBildirimi.metin(kitap, false, "takas teklifi", false, null),
+                        AskiBildirimi.metin(askida, kitap, false, "takas teklifi", false, null),
                         "/takas/takaslarim");
                 continue;
             }
@@ -527,8 +558,8 @@ public class SwapService {
                 swapBooks.save(karsiKitap);
             }
             notifications.notify(karsiTaraf, AskiBildirimi.TUR, yenidenAcildi
-                    ? AskiBildirimi.metin(kitap, bulusmaVardi, "takas", true, "Kitabın yeniden takasa açıldı.")
-                    : AskiBildirimi.metin(kitap, bulusmaVardi, "takas", false,
+                    ? AskiBildirimi.metin(askida, kitap, bulusmaVardi, "takas", true, "Kitabın yeniden takasa açıldı.")
+                    : AskiBildirimi.metin(askida, kitap, bulusmaVardi, "takas", false,
                             "Kitabını teslim ettiysen sorunu şikâyet ederek yönetime bildirebilirsin."),
                     "/takas/takaslarim");
         }

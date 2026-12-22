@@ -124,13 +124,16 @@ public class AdminApiController {
         return ResponseEntity.ok(dtos);
     }
 
+    /** Gerekçe askıya alırken zorunludur (üyeye e-postayla gider), askı kaldırılırken yok sayılır. */
+    public record BlockUserBody(String reason) {}
+
     @PostMapping("/users/{id}/block")
-    public ResponseEntity<Void> toggleBlockUser(@PathVariable Long id) {
+    public ResponseEntity<Void> toggleBlockUser(@PathVariable Long id, @RequestBody(required = false) BlockUserBody body) {
         User admin = CurrentUser.require();
 
         User target = adminService.findUser(id)
                 .orElseThrow(() -> new IllegalStateException("Kullanıcı bulunamadı."));
-        adminService.setBlocked(admin, id, !target.isBlocked());
+        adminService.setBlocked(admin, id, !target.isBlocked(), body == null ? null : body.reason());
         return ResponseEntity.noContent().build();
     }
 
@@ -202,7 +205,7 @@ public class AdminApiController {
                 .toList();
 
         List<RequestDto> requests = adminService.openRequests().stream()
-                .map(r -> ApiDtoMapper.toRequestDto(r, null))
+                .map(r -> ApiDtoMapper.toRequestDto(r, null, null))
                 .toList();
 
         List<SwapListingDto> swaps = adminService.openSwapBooks().stream()

@@ -84,6 +84,23 @@ public class User {
     @ColumnDefault("CURRENT_TIMESTAMP")
     private Instant createdAt = Instant.now();
 
+    /** Hesap silindiyse silinme anı; satır, karşı tarafların geçmişi bozulmasın diye anonim olarak kalır. */
+    private Instant deletedAt;
+
+    /** Kayıtta kabul edilen kullanım koşullarının sürümü ve kabul anı. */
+    @Column(length = 20)
+    private String termsVersion;
+
+    private Instant termsAcceptedAt;
+
+    /** Silinen üyenin karşı taraflara görünen adı. */
+    public static final String SILINMIS_AD = "Silinmiş üye";
+
+    @Transient
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
     /** Öğrenci = belgesi onaylanmış üye */
     @Transient
     public boolean isStudent() {

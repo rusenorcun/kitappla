@@ -64,9 +64,9 @@
           <!-- Öğrenci / belge ikonu -->
           <svg th:if="${n.type == 'belge'}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
           <!-- Buluşma / hatırlatma ikonu -->
-          <svg th:if="${n.type == 'bulusma_hatirlatma'}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <svg th:if="${(n.type == 'bulusma_hatirlatma' or #strings.startsWith(n.type, 'meeting'))}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <!-- Diğer bildirimler (zil) -->
-          <svg th:if="${n.type != 'mesaj' and !#strings.startsWith(n.type, 'swap') and n.type != 'belge' and n.type != 'bulusma_hatirlatma'}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <svg th:if="${n.type != 'mesaj' and !#strings.startsWith(n.type, 'swap') and n.type != 'belge' and n.type != 'bulusma_hatirlatma' and !#strings.startsWith(n.type, 'meeting')}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         </div>
 
         <!-- Metin ve Zaman -->

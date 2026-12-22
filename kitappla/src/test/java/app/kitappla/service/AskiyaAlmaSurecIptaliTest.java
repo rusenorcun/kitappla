@@ -81,7 +81,7 @@ class AskiyaAlmaSurecIptaliTest {
         Conversation sohbet = messages.open(ConversationKind.CLAIM, c.getId(), alici);
         long kullanilan = quota.quotaFor(alici).weeklyUsed();
 
-        admin.setBlocked(yonetici(), bagisci.getId(), true);
+        admin.setBlocked(yonetici(), bagisci.getId(), true, "Kural ihlali");
 
         assertThat(claims.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(ClaimStatus.CANCELLED);
         assertThat(quota.quotaFor(alici).weeklyUsed()).isEqualTo(kullanilan - 1);
@@ -104,7 +104,7 @@ class AskiyaAlmaSurecIptaliTest {
         Claim c = donationService.claim(d.getId(), alici);
         assertThat(donations.findById(d.getId()).orElseThrow().getStatus()).isEqualTo(DonationStatus.CLOSED);
 
-        admin.setBlocked(yonetici(), alici.getId(), true);
+        admin.setBlocked(yonetici(), alici.getId(), true, "Kural ihlali");
 
         assertThat(claims.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(ClaimStatus.CANCELLED);
         assertThat(donations.findById(d.getId()).orElseThrow().getStatus()).isEqualTo(DonationStatus.OPEN);
@@ -121,7 +121,7 @@ class AskiyaAlmaSurecIptaliTest {
         donationService.arrange(c.getId(), bagisci, bulusma());
         donationService.deliver(c.getId(), alici);
 
-        admin.setBlocked(yonetici(), bagisci.getId(), true);
+        admin.setBlocked(yonetici(), bagisci.getId(), true, "Kural ihlali");
 
         assertThat(claims.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(ClaimStatus.DELIVERED);
     }
@@ -137,7 +137,7 @@ class AskiyaAlmaSurecIptaliTest {
         requestService.arrange(r.getId(), isteyen, bulusma());
         long kullanilan = quota.quotaFor(isteyen).weeklyUsed();
 
-        admin.setBlocked(yonetici(), karsilayan.getId(), true);
+        admin.setBlocked(yonetici(), karsilayan.getId(), true, "Kural ihlali");
 
         BookRequest sonra = requests.findById(r.getId()).orElseThrow();
         assertThat(sonra.getStatus()).isEqualTo(RequestStatus.OPEN);
@@ -154,7 +154,7 @@ class AskiyaAlmaSurecIptaliTest {
         BookRequest r = requestService.create(isteyen, book(), null);
         requestService.fulfill(r.getId(), karsilayan, DonationSource.OWN);
 
-        admin.setBlocked(yonetici(), isteyen.getId(), true);
+        admin.setBlocked(yonetici(), isteyen.getId(), true, "Kural ihlali");
 
         assertThat(requests.findById(r.getId()).orElseThrow().getStatus()).isEqualTo(RequestStatus.CANCELLED);
         assertThat(sonBildirim(karsilayan)).contains("askıya alındığı için");
@@ -174,7 +174,7 @@ class AskiyaAlmaSurecIptaliTest {
         swapService.accept(o.getId(), ali);
         swapService.arrange(o.getId(), ali, bulusma());
 
-        admin.setBlocked(yonetici(), veli.getId(), true);
+        admin.setBlocked(yonetici(), veli.getId(), true, "Kural ihlali");
 
         assertThat(offers.findById(o.getId()).orElseThrow().getStatus()).isEqualTo(OfferStatus.CANCELLED);
         assertThat(swapBooks.findById(aliKitap.getId()).orElseThrow().getStatus()).isEqualTo(SwapBookStatus.OPEN);
@@ -190,7 +190,7 @@ class AskiyaAlmaSurecIptaliTest {
         SwapBook veliKitap = swapService.open(veli, book(), null);
         SwapOffer o = swapService.offer(aliKitap.getId(), veliKitap.getId(), veli, "Takas?");
 
-        admin.setBlocked(yonetici(), ali.getId(), true);
+        admin.setBlocked(yonetici(), ali.getId(), true, "Kural ihlali");
 
         assertThat(offers.findById(o.getId()).orElseThrow().getStatus()).isEqualTo(OfferStatus.CANCELLED);
         assertThat(swapBooks.findById(veliKitap.getId()).orElseThrow().getStatus()).isEqualTo(SwapBookStatus.OPEN);
@@ -205,8 +205,8 @@ class AskiyaAlmaSurecIptaliTest {
         Claim c = donationService.claim(d.getId(), alici);
         User yonetici = yonetici();
 
-        admin.setBlocked(yonetici, bagisci.getId(), true);
-        admin.setBlocked(yonetici, bagisci.getId(), false);
+        admin.setBlocked(yonetici, bagisci.getId(), true, "Kural ihlali");
+        admin.setBlocked(yonetici, bagisci.getId(), false, null);
 
         assertThat(claims.findById(c.getId()).orElseThrow().getStatus()).isEqualTo(ClaimStatus.CANCELLED);
     }

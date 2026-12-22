@@ -10,7 +10,8 @@ import java.time.Instant;
 @Entity
 @Table(name = "notifications", indexes = {
         @Index(name = "ix_notif_user_read", columnList = "user_id, readFlag"),
-        @Index(name = "ix_notif_user_created", columnList = "user_id, createdAt")})
+        @Index(name = "ix_notif_user_created", columnList = "user_id, createdAt"),
+        @Index(name = "ix_notif_about", columnList = "about_user_id")})
 @Getter
 @Setter
 public class Notification {
@@ -21,6 +22,13 @@ public class Notification {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private User user;
+
+    /**
+     * Metinde adı geçen ya da bildirime yol açan üye. Üye adını değiştirince ya da hesabını silince metin
+     * bununla bulunur; aradaki işlem kaydı (ör. iptal edilen talep) silinmiş olabilir.
+     */
+    @Column(name = "about_user_id")
+    private Long aboutUserId;
 
     @Column(nullable = false)
     private String type;

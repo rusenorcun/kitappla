@@ -60,6 +60,9 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     /** Yöneticinin sohbeti okuyabilmesi bu kontrole bağlıdır. */
     boolean existsByKindAndRefIdAndStatus(ReportKind kind, Long refId, ReportStatus status);
 
+    /** Üye hakkında bu durumda şikâyet var mı (açık inceleme varken hesap satırı korunur). */
+    boolean existsByReportedUserAndStatus(User reportedUser, ReportStatus status);
+
     long countByStatus(ReportStatus status);
 
     void deleteByReporter(User reporter);

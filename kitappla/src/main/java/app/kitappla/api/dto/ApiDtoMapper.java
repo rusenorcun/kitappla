@@ -78,14 +78,23 @@ public final class ApiDtoMapper {
         );
     }
 
-    public static MeetingDto toMeetingDto(Meeting meeting) {
+    /** {@code viewerId}: kaydın tarafı olan izleyici; başkasına (null) onay ve değişiklik ayrıntısı gitmez. */
+    public static MeetingDto toMeetingDto(Meeting meeting, Long viewerId) {
         if (meeting == null || !meeting.isArranged()) return null;
+        boolean taraf = viewerId != null;
         return new MeetingDto(
                 toPickupPointDto(meeting.getPoint()),
                 meeting.getNote(),
                 toIso(meeting.getAt()),
                 toIso(meeting.getArrangedAt()),
-                toIso(meeting.getRemindedAt())
+                toIso(meeting.getRemindedAt()),
+                meeting.isConfirmed(),
+                taraf && meeting.isAwaiting(viewerId),
+                taraf ? meeting.getApprovalToken() : null,
+                taraf && meeting.isChangePending() ? new MeetingChangeDto(
+                        toPickupPointDto(meeting.getChangePoint()), meeting.getChangeNote(),
+                        toIso(meeting.getChangeAt()), viewerId.equals(meeting.getChangeBy())) : null,
+                taraf && meeting.isUnansweredFor(viewerId)
         );
     }
 
@@ -162,7 +171,7 @@ public final class ApiDtoMapper {
                 requester != null ? requester.getInitials() : null,
                 includeAddress && requester != null ? requester.getAddress() : null,
                 includeAddress && requester != null ? requester.getPhone() : null,
-                toMeetingDto(claim.getMeeting()),
+                toMeetingDto(claim.getMeeting(), claim.getDonation().getDonor().getId()),
                 conversationId,
                 toIso(claim.getCreatedAt())
         );
@@ -197,7 +206,7 @@ public final class ApiDtoMapper {
                 toBookDto(d != null ? d.getBook() : null),
                 donor != null ? donor.getName() : null,
                 donor != null ? donor.getInitials() : null,
-                toMeetingDto(claim.getMeeting()),
+                toMeetingDto(claim.getMeeting(), claim.getStudent().getId()),
                 conversationId,
                 toIso(claim.getCreatedAt()),
                 toIso(claim.getMeeting() != null ? claim.getMeeting().getArrangedAt() : null),
@@ -207,10 +216,13 @@ public final class ApiDtoMapper {
         );
     }
 
-    public static RequestDto toRequestDto(BookRequest request, Long conversationId) {
+    /** {@code me}: isteğin tarafı olmayabilir; o zaman buluşmanın onay ayrıntıları gönderilmez. */
+    public static RequestDto toRequestDto(BookRequest request, User me, Long conversationId) {
         if (request == null) return null;
         User requester = request.getStudent();
         User fulfiller = request.getFulfilledBy();
+        boolean taraf = me != null && (requester != null && me.getId().equals(requester.getId())
+                || fulfiller != null && me.getId().equals(fulfiller.getId()));
         return new RequestDto(
                 request.getId(),
                 toBookDto(request.getBook()),
@@ -221,7 +233,7 @@ public final class ApiDtoMapper {
                 request.getStatus() != null ? request.getStatus().name() : null,
                 fulfiller != null ? fulfiller.getName() : null,
                 fulfiller != null ? fulfiller.getInitials() : null,
-                toMeetingDto(request.getMeeting()),
+                toMeetingDto(request.getMeeting(), taraf ? me.getId() : null),
                 conversationId,
                 toIso(request.getCreatedAt()),
                 request.getThankedAt() != null
@@ -265,7 +277,7 @@ public final class ApiDtoMapper {
                 mineHandedOver,
                 theirsHandedOver,
                 addressVisible,
-                toMeetingDto(offer.getMeeting()),
+                toMeetingDto(offer.getMeeting(), me != null ? me.getId() : null),
                 conversationId,
                 toIso(offer.getCreatedAt())
         );
@@ -284,7 +296,7 @@ public final class ApiDtoMapper {
     }
 
     /** @param destekAdi şikâyet sohbetinde üyeye gösterilecek karşı taraf adı (bkz. Marka#destekAdi) */
-    public static ConversationDto toConversationDto(Conversation conversation, User me, long unread,
+    public static ConversationDto toConversationDto(Conversation conversation, User me, long unread, Long engelId,
                                                     String destekAdi, String destekKisaltma) {
         if (conversation == null) return null;
         User counterpart = me != null ? conversation.other(me) : null;
@@ -310,7 +322,9 @@ public final class ApiDtoMapper {
                 counterpartInitials,
                 conversation.getLastMessage(),
                 toIso(conversation.getLastMessageAt()),
-                unread
+                unread,
+                conversation.isArchived(),
+                engelId
         );
     }
 

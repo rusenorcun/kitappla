@@ -62,6 +62,7 @@ class NoShowAndReminderTest {
                 null, "Kütüphane", Instant.now().plusSeconds(60)));
         // Buluşma saatini geçmişe çek
         Claim k = claims.findByIdWithDetails(c.getId()).orElseThrow();
+        k.getMeeting().setConfirmedAt(Instant.now());
         k.getMeeting().setAt(Instant.now().minus(2, ChronoUnit.HOURS));
         claims.save(k);
         return k;
@@ -215,6 +216,7 @@ class NoShowAndReminderTest {
         requestService.arrange(r.getId(), isteyen, new MeetingRequest(
                 null, "Kantin", Instant.now().plusSeconds(60)));
         var kayit = requestService.view(r.getId()).orElseThrow();
+        kayit.getMeeting().setConfirmedAt(Instant.now());
         kayit.getMeeting().setAt(Instant.now().minus(2, ChronoUnit.HOURS));
         requests.save(kayit);
 
@@ -242,6 +244,7 @@ class NoShowAndReminderTest {
         // Buluşmayı geçmişe al
         var o2 = swapService.incoming(ali).stream().filter(x -> x.getId().equals(o.getId()))
                 .findFirst().orElseThrow();
+        o2.getMeeting().setConfirmedAt(Instant.now());
         o2.getMeeting().setAt(Instant.now().minus(2, ChronoUnit.HOURS));
         offers.save(o2);
 

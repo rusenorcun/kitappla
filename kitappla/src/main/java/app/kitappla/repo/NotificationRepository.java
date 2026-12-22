@@ -16,6 +16,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             "update Notification n set n.readFlag = true where n.user = :user and n.readFlag = false")
     int markAllRead(@org.springframework.data.repository.query.Param("user") User user);
 
+    /** Metninde bu üyenin adı geçebilecek bildirimler. */
+    List<Notification> findByAboutUserId(Long uyeId);
+
     /** Üye silinirken bildirimleri de gider (yabancı anahtar bağı kalmasın). */
     void deleteByUser(User user);
 }

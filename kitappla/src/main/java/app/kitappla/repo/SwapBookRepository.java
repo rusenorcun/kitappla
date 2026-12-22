@@ -25,13 +25,19 @@ public interface SwapBookRepository extends JpaRepository<SwapBook, Long> {
            join fetch s.book b
            join fetch s.user u
            where s.status = app.kitappla.domain.SwapBookStatus.OPEN and u.id <> :benimId and u.blocked = false
-             and (lower(b.title) like :desen or lower(b.author) like :desen)
+             and not exists (select e.id from UserBlock e
+                   where (e.blocker.id = :benimId and e.blocked.id = u.id)
+                      or (e.blocked.id = :benimId and e.blocker.id = u.id))
+             and (lower(b.title) like :desen escape '\\' or lower(b.author) like :desen escape '\\')
            order by s.createdAt desc, s.id desc
            """,
            countQuery = """
            select count(s) from SwapBook s join s.book b
            where s.status = app.kitappla.domain.SwapBookStatus.OPEN and s.user.id <> :benimId and s.user.blocked = false
-             and (lower(b.title) like :desen or lower(b.author) like :desen)
+             and not exists (select e.id from UserBlock e
+                   where (e.blocker.id = :benimId and e.blocked.id = s.user.id)
+                      or (e.blocked.id = :benimId and e.blocker.id = s.user.id))
+             and (lower(b.title) like :desen escape '\\' or lower(b.author) like :desen escape '\\')
            """)
     Page<SwapBook> findOpenOfOthersPage(@Param("benimId") long benimId,
                                         @Param("desen") String desen,

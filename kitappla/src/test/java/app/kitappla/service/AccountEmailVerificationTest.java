@@ -152,7 +152,7 @@ class AccountEmailVerificationTest {
 
     private String registerFromApp(String email) throws Exception {
         mvc.perform(post("/api/v1/auth/register").with(csrf()).contentType("application/json")
-                        .content("{\"name\":\"Mobil\",\"email\":\"" + email + "\",\"password\":\"sifre123\"}"))
+                        .content("{\"name\":\"Mobil\",\"email\":\"" + email + "\",\"password\":\"sifre123\",\"acceptedTerms\":true}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("X-Email-Verification-Sent", "true"))
                 .andExpect(jsonPath("$.user.emailVerified").value(false));

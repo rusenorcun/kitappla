@@ -115,7 +115,7 @@ class KapakTest {
     @Test
     void yuklenenGorsel_bagisFormundakiAdresinOnuneGecer() throws Exception {
         String adres = covers.resolve(gorsel("image/png"), "http://localhost:1/uzak.jpg");
-        assertThat(adres).startsWith("/uploads/covers/").endsWith(".png");
+        assertThat(adres).startsWith("/uploads/covers/").endsWith(".jpg");
     }
 
     @Test

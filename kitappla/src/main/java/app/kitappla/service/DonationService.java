@@ -49,13 +49,16 @@ public class DonationService {
     private final QuotaService quotaService;
     private final NotificationService notifications;
     private final app.kitappla.repo.ConversationRepository conversations;
+    private final app.kitappla.repo.UserBlockRepository engeller;
 
     public DonationService(Features features, MeetingService meetings, PickupPointService points,
                            UserRepository users,
                            DonationRepository donations, ClaimRepository claims,
                            SwapBookRepository swapBooks, SwapOfferRepository offers,
                            QuotaService quotaService, NotificationService notifications,
-                           app.kitappla.repo.ConversationRepository conversations) {
+                           app.kitappla.repo.ConversationRepository conversations,
+                           app.kitappla.repo.UserBlockRepository engeller) {
+        this.engeller = engeller;
         this.conversations = conversations;
         this.features = features;
         this.meetings = meetings;
@@ -94,9 +97,16 @@ public class DonationService {
     /** Açık bağışlar, en yeni önce. Filtreler ve sayfalama veritabanında uygulanır. */
     @Transactional(readOnly = true)
     public Page<DonationView> openDonations(Filter filter, Pageable pageable) {
+        return openDonations(filter, null, pageable);
+    }
+
+    /** @param bakan listeyi açan üye (oturum yoksa null); aralarında engel olan üyelerin bağışı gelmez */
+    @Transactional(readOnly = true)
+    public Page<DonationView> openDonations(Filter filter, User bakan, Pageable pageable) {
         Filter f = filter == null ? Filter.none() : filter;
         Page<Donation> sayfa = donations.findOpenPage(
-                f.level() == null, seviyeler(f.level()), Arama.desen(f.query()), f.onlyAvailable(), pageable);
+                f.level() == null, seviyeler(f.level()), Arama.desen(f.query()), f.onlyAvailable(),
+                bakan == null ? -1L : bakan.getId(), pageable);
         return new PageImpl<>(toViews(sayfa.getContent()), pageable, sayfa.getTotalElements());
     }
 
@@ -128,10 +138,11 @@ public class DonationService {
     }
 
     /** Kullanıcının bir liste boyunca değişmeyen durumu: bir kez okunur, her bağışta yeniden sorgulanmaz. */
-    private record AliciDurumu(Set<Long> talepEttigiBagislar, String kotaEngeli) {}
+    private record AliciDurumu(Set<Long> talepEttigiBagislar, String kotaEngeli, Set<Long> engelliUyeler) {}
 
     private AliciDurumu aliciDurumu(User user) {
-        return new AliciDurumu(claims.findDonationIdsByStudent(user), quotaService.cannotReceiveReason(user));
+        return new AliciDurumu(claims.findDonationIdsByStudent(user), quotaService.cannotReceiveReason(user),
+                engeller.karsiTarafIds(user.getId()));
     }
 
     /** Kullanıcı bu bağıştan kitap alabilir mi? */
@@ -160,8 +171,9 @@ public class DonationService {
         if (d.getDonor().getId().equals(user.getId()))
             return ClaimEligibility.deny("OWN_DONATION", "Kendi bağışından kitap alamazsın.");
 
-        // Askıdaki bağışçı giriş yapamaz: kitabı teslim edemeyeceği bir talep açılmasın
-        if (d.getDonor().isBlocked())
+        // Askıdaki bağışçı giriş yapamaz: kitabı teslim edemeyeceği bir talep açılmasın.
+        // Üyeler arası engelde de aynı metin döner ki engelleyen belli olmasın.
+        if (d.getDonor().isBlocked() || durum.engelliUyeler().contains(d.getDonor().getId()))
             return ClaimEligibility.deny("DONOR_UNAVAILABLE", "Bu bağış şu an alınamıyor.");
 
         // Adres yalnızca kargo akışında gerekir; kampüs içi yüz yüze teslimde istenmez
@@ -225,7 +237,7 @@ public class DonationService {
 
         notifications.notify(d.getDonor(), "donation_claimed",
                 user.getName() + ", \"" + d.getBook().getTitle() + "\" bağışından bir kitap aldı.",
-                "/bagislarim");
+                "/bagislarim", user);
         return c;
     }
 
@@ -374,18 +386,42 @@ public class DonationService {
     }
 
     /**
-     * Buluşmayı ayarlar ya da günceller. Kampüs içi teslimde taraflardan
-     * <b>ikisi de</b> yapabilir: bağışçı bir yer önerir, alıcı mesajlaşma
-     * sonrasında değiştirebilir.
+     * Buluşma önerir ya da onaylı buluşma için değişiklik ister. Kampüs içi teslimde taraflardan
+     * <b>ikisi de</b> yapabilir; karşı taraf onaylayınca geçerli olur.
      */
     @Transactional
     public Claim arrange(Long claimId, User user, MeetingRequest request) {
+        Claim c = bulusmaIcinKilitle(claimId, user);
+        MeetingService.Sonuc sonuc = meetings.apply(c.getMeeting(), request, user);
+        c.setStatus(ClaimStatus.ARRANGED);
+        claims.save(c);
+        meetings.notifyApplied(karsiTaraf(c, user), user, sonuc, c.getMeeting(), konu(c), karsiSayfa(c, user));
+        return c;
+    }
+
+    /** Karşı tarafın buluşma önerisini ya da değişiklik isteğini onaylar. */
+    @Transactional
+    public void confirmMeeting(Long claimId, User user, String token) {
+        Claim c = bulusmaIcinKilitle(claimId, user);
+        meetings.confirm(c.getMeeting(), user, token);
+        claims.save(c);
+        meetings.notifyConfirmed(karsiTaraf(c, user), user, c.getMeeting(), konu(c), karsiSayfa(c, user));
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder ya da (isteyen) geri çeker. */
+    @Transactional
+    public void dismissMeetingChange(Long claimId, User user, String token) {
+        Claim c = bulusmaIcinKilitle(claimId, user);
+        boolean vazgecti = meetings.dismissChange(c.getMeeting(), user, token);
+        claims.save(c);
+        meetings.notifyDismissed(karsiTaraf(c, user), user, vazgecti, c.getMeeting(), konu(c), karsiSayfa(c, user));
+    }
+
+    private Claim bulusmaIcinKilitle(Long claimId, User user) {
         Claim c = claims.findByIdWithDetailsForUpdate(claimId)
                 .orElseThrow(() -> new IllegalStateException("Kayıt bulunamadı."));
 
-        boolean bagisci = c.getDonation().getDonor().getId().equals(user.getId());
-        boolean alici = c.getStudent().getId().equals(user.getId());
-        if (!bagisci && !alici)
+        if (!bagiscisi(c, user) && !c.getStudent().getId().equals(user.getId()))
             throw new IllegalStateException("Bu kayıt sana ait değil.");
         if (c.getStatus() == ClaimStatus.DELIVERED)
             throw new IllegalStateException("Bu kitap zaten teslim edildi.");
@@ -397,17 +433,23 @@ public class DonationService {
             throw new IllegalStateException(NO_SHOW_KAPALI);
         if (c.getStatus() == ClaimStatus.CANCELLED)
             throw new IllegalStateException(IPTAL_KAPALI);
-
-        meetings.apply(c.getMeeting(), request);
-        c.setStatus(ClaimStatus.ARRANGED);
-        claims.save(c);
-
-        User digeri = bagisci ? c.getStudent() : c.getDonation().getDonor();
-        notifications.notify(digeri, "meeting_arranged",
-                "\"" + c.getDonation().getBook().getTitle() + "\" için buluşma ayarlandı: "
-                        + meetings.summary(c.getMeeting()),
-                bagisci ? "/aldiklarim" : "/bagislarim");
         return c;
+    }
+
+    private static boolean bagiscisi(Claim c, User user) {
+        return c.getDonation().getDonor().getId().equals(user.getId());
+    }
+
+    private static User karsiTaraf(Claim c, User user) {
+        return bagiscisi(c, user) ? c.getStudent() : c.getDonation().getDonor();
+    }
+
+    private static String karsiSayfa(Claim c, User user) {
+        return bagiscisi(c, user) ? "/aldiklarim" : "/bagislarim";
+    }
+
+    private static String konu(Claim c) {
+        return "\"" + c.getDonation().getBook().getTitle() + "\" için";
     }
 
     /**
@@ -417,6 +459,9 @@ public class DonationService {
      * Kitap havuza geri döner (kalan adet hesabına dahil edilmez). Alıcı gelmediyse kota hakkı
      * yanar (aksi hâlde gelmemek kotayı sıfırlamanın yolu olurdu); bağışçı gelmediyse talep iptal
      * edilir ve alıcının hakkı iade edilir.
+     * <p>
+     * Karşı taraf buluşma önerisini hiç yanıtlamadıysa kayıt kimse cezalandırılmadan kapanır
+     * (bkz. {@link MeetingService#checkNoShow}); aksi hâlde kitap süresiz ayrılmış kalırdı.
      */
     @Transactional
     public Claim noShow(Long claimId, User bildiren) {
@@ -435,10 +480,7 @@ public class DonationService {
             throw new IllegalStateException("Bu kayıt zaten gelinmedi olarak işaretlenmiş.");
         if (c.getStatus() == ClaimStatus.CANCELLED)
             throw new IllegalStateException(IPTAL_KAPALI);
-        if (!c.getMeeting().isArranged())
-            throw new IllegalStateException("Önce bir buluşma ayarlanmış olmalı.");
-        if (c.getMeeting().getAt() != null && Instant.now().isBefore(c.getMeeting().getAt()))
-            throw new IllegalStateException("Buluşma saati daha gelmedi.");
+        boolean gelmedi = meetings.checkNoShow(c.getMeeting(), bildiren);
 
         Donation d = donations.findByIdWithDetailsForUpdate(c.getDonation().getId())
                 .orElse(c.getDonation());
@@ -446,7 +488,7 @@ public class DonationService {
         // Alıcı gelmediyse kota hakkı yanar (NO_SHOW kotada sayılır). Bağışçı gelmediyse alıcı
         // cezalandırılmaz: talep iptal edilir, kota hakkı iade olur ve aynı bağışı yeniden
         // alabilir (istek akışında karşılayan gelmeyince isteğin yeniden açılmasıyla aynı ilke).
-        c.setStatus(bagisci ? ClaimStatus.NO_SHOW : ClaimStatus.CANCELLED);
+        c.setStatus(bagisci && gelmedi ? ClaimStatus.NO_SHOW : ClaimStatus.CANCELLED);
         claims.save(c);
         conversations.findByKindAndRefId(ConversationKind.CLAIM, claimId).ifPresent(k -> {
             k.archive();
@@ -459,6 +501,10 @@ public class DonationService {
         }
 
         User karsi = bagisci ? c.getStudent() : d.getDonor();
+        if (!gelmedi) {
+            meetings.notifyUnanswered(karsi, bildiren, konu(c), bagisci ? "/aldiklarim" : "/bagislarim");
+            return c;
+        }
         User gelmeyen = users.findByIdForUpdate(karsi.getId()).orElse(karsi);
         gelmeyen.setNoShowCount(gelmeyen.getNoShowCount() + 1);
         users.save(gelmeyen);
@@ -494,7 +540,7 @@ public class DonationService {
         claims.save(c);
         notifications.notify(c.getDonation().getDonor(), "claim_delivered",
                 receiver.getName() + ", \"" + c.getDonation().getBook().getTitle() + "\" kitabını teslim aldı.",
-                "/bagislarim");
+                "/bagislarim", receiver);
     }
 
     /** Alıcı teslim sonrası bağışçıya teşekkür eder. */
@@ -511,7 +557,7 @@ public class DonationService {
         String note = (message == null || message.isBlank()) ? "" : " Notu: \"" + message.trim() + "\"";
         notifications.notify(c.getDonation().getDonor(), "thank_you",
                 receiver.getName() + ", \"" + c.getDonation().getBook().getTitle() + "\" bağışın için teşekkür etti." + note,
-                "/bagislarim");
+                "/bagislarim", receiver);
     }
 
     /** Alıcı, kargolanmadan ya da teslim alınmadan önce talebini iptal eder; adet geri açılır. */
@@ -520,6 +566,10 @@ public class DonationService {
         Claim c = claimOfReceiverForUpdate(claimId, receiver);
         if (c.getStatus() != ClaimStatus.MATCHED && c.getStatus() != ClaimStatus.ARRANGED)
             throw new IllegalStateException("Kargolanmış ya da teslim edilmiş bir talep iptal edilemez.");
+        // Gelmeyen alıcı, bağışçı bildirmeden talebi silip sorumluluktan kaçamasın
+        if (c.getMeeting().isMissable())
+            throw new IllegalStateException("Onayladığınız buluşmanın saati geçtiği için talep iptal edilemez. "
+                    + "Karşı tarafa yeni bir saat önerebilir ya da gelmediyse bildirebilirsin.");
         Donation d = donations.findByIdWithDetailsForUpdate(c.getDonation().getId())
                 .orElse(c.getDonation());
         boolean doluydu = dolduguIcinKapali(d);
@@ -534,7 +584,7 @@ public class DonationService {
         }
         notifications.notify(d.getDonor(), "claim_cancelled",
                 receiver.getName() + ", \"" + d.getBook().getTitle() + "\" bağışından aldığı kitabı iptal etti.",
-                "/bagislarim");
+                "/bagislarim", receiver);
     }
 
     /**
@@ -574,11 +624,11 @@ public class DonationService {
             String kitap = d.getBook().getTitle();
             if (d.getDonor().getId().equals(askida.getId())) {
                 notifications.notify(c.getStudent(), AskiBildirimi.TUR,
-                        AskiBildirimi.metin(kitap, bulusmaVardi, "talebin", true, null),
+                        AskiBildirimi.metin(askida, kitap, bulusmaVardi, "talebin", true, null),
                         "/aldiklarim");
             } else {
                 notifications.notify(d.getDonor(), AskiBildirimi.TUR,
-                        AskiBildirimi.metin(kitap, bulusmaVardi, "talep", true,
+                        AskiBildirimi.metin(askida, kitap, bulusmaVardi, "talep", true,
                                 doluydu ? "Kitap yeniden bağışa açıldı." : "Ayrılan kitap bağışına geri döndü."),
                         "/bagislarim");
             }

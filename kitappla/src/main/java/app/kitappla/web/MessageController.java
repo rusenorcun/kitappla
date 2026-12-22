@@ -23,8 +23,10 @@ import java.util.Map;
 public class MessageController {
 
     private final MessageService messages;
+    private final app.kitappla.service.EngelService engeller;
 
-    public MessageController(MessageService messages) {
+    public MessageController(MessageService messages, app.kitappla.service.EngelService engeller) {
+        this.engeller = engeller;
         this.messages = messages;
     }
 
@@ -78,6 +80,7 @@ public class MessageController {
             messages.markRead(c, me);
             model.addAttribute("sohbet", c);
             model.addAttribute("karsiTaraf", c.other(me));
+            model.addAttribute("engelim", engeller.engelim(me, c).orElse(null));
             model.addAttribute("mesajlar", messages.messagesOf(c));
             model.addAttribute("ben", me);
             return "sohbet";

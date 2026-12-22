@@ -1,5 +1,7 @@
 package app.kitappla.web;
 
+import app.kitappla.domain.Meeting;
+import app.kitappla.domain.User;
 import app.kitappla.security.AppUserDetails;
 import app.kitappla.service.DonationService;
 import app.kitappla.service.MeetingRequest;
@@ -16,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Kampüs içi buluşma ayarlama. Bağış, istek ve takas akışlarının üçü de
@@ -49,7 +52,7 @@ public class MeetingController {
                         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
                         RedirectAttributes ra) {
         return run(ra, hedef(geri, "/aldiklarim"),
-                () -> donationService.arrange(claimId, principal.getUser(), request(pointId, note, at)));
+                () -> donationService.arrange(claimId, principal.getUser(), request(pointId, note, at)).getMeeting());
     }
 
     @PostMapping("/bulusma/istek/{requestId}")
@@ -62,7 +65,7 @@ public class MeetingController {
                         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
                         RedirectAttributes ra) {
         return run(ra, hedef(geri, "/isteklerim"),
-                () -> requestService.arrange(requestId, principal.getUser(), request(pointId, note, at)));
+                () -> requestService.arrange(requestId, principal.getUser(), request(pointId, note, at)).getMeeting());
     }
 
     @PostMapping("/bulusma/takas/{offerId}")
@@ -75,7 +78,41 @@ public class MeetingController {
                         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
                         RedirectAttributes ra) {
         return run(ra, hedef(geri, "/takas/takaslarim"),
-                () -> swapService.arrange(offerId, principal.getUser(), request(pointId, note, at)));
+                () -> swapService.arrange(offerId, principal.getUser(), request(pointId, note, at)).getMeeting());
+    }
+
+    // ---------- Onay ----------
+
+    /** Karşı tarafın önerisini ya da değişiklik isteğini onaylar. */
+    @PostMapping("/bulusma/{tur:bagis|istek|takas}/{id}/onayla")
+    public String onayla(@AuthenticationPrincipal AppUserDetails principal,
+                         @PathVariable String tur, @PathVariable Long id, @RequestParam String oneri,
+                         @RequestParam(required = false) String geri, RedirectAttributes ra) {
+        User user = principal.getUser();
+        return dene(ra, hedef(geri, "/panom"), () -> {
+            switch (tur) {
+                case "bagis" -> donationService.confirmMeeting(id, user, oneri);
+                case "istek" -> requestService.confirmMeeting(id, user, oneri);
+                default -> swapService.confirmMeeting(id, user, oneri);
+            }
+            return "Buluşma onaylandı ve karşı tarafa bildirildi.";
+        });
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder; isteği gönderen çağırırsa geri çeker. */
+    @PostMapping("/bulusma/{tur:bagis|istek|takas}/{id}/degisiklik-kapat")
+    public String degisiklikKapat(@AuthenticationPrincipal AppUserDetails principal,
+                                  @PathVariable String tur, @PathVariable Long id, @RequestParam String oneri,
+                                  @RequestParam(required = false) String geri, RedirectAttributes ra) {
+        User user = principal.getUser();
+        return dene(ra, hedef(geri, "/panom"), () -> {
+            switch (tur) {
+                case "bagis" -> donationService.dismissMeetingChange(id, user, oneri);
+                case "istek" -> requestService.dismissMeetingChange(id, user, oneri);
+                default -> swapService.dismissMeetingChange(id, user, oneri);
+            }
+            return "Değişiklik isteği kapatıldı. Mevcut buluşma geçerli.";
+        });
     }
 
     // ---------- Gelinmedi bildirimi ----------
@@ -115,13 +152,10 @@ public class MeetingController {
     }
 
     private String gelmedi(RedirectAttributes ra, String target, Runnable action) {
-        try {
+        return dene(ra, target, () -> {
             action.run();
-            ra.addFlashAttribute("basari", "Gelinmedi bildirimin kaydedildi.");
-        } catch (IllegalStateException ex) {
-            ra.addFlashAttribute("hata", ex.getMessage());
-        }
-        return "redirect:" + target;
+            return "Bildirimin kaydedildi.";
+        });
     }
 
     /** Form yerel saat gönderir; sunucunun saat diliminde yorumlanır. */
@@ -130,10 +164,16 @@ public class MeetingController {
                 at == null ? null : at.atZone(ZoneId.systemDefault()).toInstant());
     }
 
-    private String run(RedirectAttributes ra, String target, Runnable action) {
+    private String run(RedirectAttributes ra, String target, Supplier<Meeting> action) {
+        return dene(ra, target, () -> action.get().isChangePending()
+                ? "Değişiklik isteğin karşı tarafa gönderildi. Onaylanana kadar mevcut buluşma geçerli."
+                : "Buluşma önerin karşı tarafa gönderildi. Onayladığında kesinleşir.");
+    }
+
+    /** İşlemin döndürdüğü metni gösterir; iş kuralı engellerse nedenini. */
+    private static String dene(RedirectAttributes ra, String target, Supplier<String> action) {
         try {
-            action.run();
-            ra.addFlashAttribute("basari", "Buluşma kaydedildi ve karşı tarafa bildirildi.");
+            ra.addFlashAttribute("basari", action.get());
         } catch (IllegalStateException ex) {
             ra.addFlashAttribute("hata", ex.getMessage());
         }

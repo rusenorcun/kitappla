@@ -31,12 +31,14 @@ public class ReportService {
     private final SwapOfferRepository offers;
     private final UserRepository users;
     private final NotificationService notifications;
+    private final SohbetTemizligi sohbetTemizligi;
 
     public ReportService(ReportRepository reports, ConversationRepository conversations,
                          DonationRepository donations, BookRequestRepository requests,
                          SwapBookRepository swapBooks, ClaimRepository claims,
                          SwapOfferRepository offers, UserRepository users,
-                         NotificationService notifications) {
+                         NotificationService notifications, SohbetTemizligi sohbetTemizligi) {
+        this.sohbetTemizligi = sohbetTemizligi;
         this.reports = reports;
         this.conversations = conversations;
         this.donations = donations;
@@ -82,7 +84,7 @@ public class ReportService {
         users.findByAdminTrue().forEach(a ->
                 notifications.notify(a, "sikayet",
                         reporter.getName() + " bir " + turAdi(kind) + " şikâyet etti: " + reason.getEtiket(),
-                        "/admin/sikayet/" + r.getId()));
+                        "/admin/sikayet/" + r.getId(), reporter));
         return r;
     }
 
@@ -95,6 +97,11 @@ public class ReportService {
         User sahibi = dogrulaVeSahibiBul(reporter, kind, refId);
         if (sahibi != null && sahibi.getId().equals(reporter.getId()))
             throw new IllegalStateException("Kendi içeriğini şikâyet edemezsin.");
+    }
+
+    /** İçeriğin sahibi ya da sohbet/teslimatın karşı tarafı; kişinin içeriğe erişimi yoksa hata verir. */
+    User karsiTaraf(User me, ReportKind kind, Long refId) {
+        return dogrulaVeSahibiBul(me, kind, refId);
     }
 
     /** Erişim denetimi + şikâyet edilen içeriğin sahibini bulur. */
@@ -221,7 +228,8 @@ public class ReportService {
         r.setReviewedBy(admin);
         r.setReviewedAt(Instant.now());
         r.setAdminNote(not);
-        reports.save(r);
+        reports.saveAndFlush(r);   // temizlik "başka açık şikâyet var mı" diye bakar
+        sohbetTemizligi.sikayetSonuclandi(r);
 
         String msg = actioned
                 ? "Şikâyetin incelendi ve gerekli işlem yapıldı. Bildirdiğin için teşekkürler."

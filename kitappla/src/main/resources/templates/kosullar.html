@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${marka.ad} + ' — Kullanım Koşulları')}"></head>
+<body>
+<div th:replace="~{fragments :: publicnav}"></div>
+<div th:replace="~{yasal-parcalar :: baslik('Üyelik', 'Kullanım Koşulları', true)}"></div>
+
+<div class="container-narrow yasal">
+  <p>Bu koşullar, seninle <span th:text="${marka.ad}">KitAppLa</span>'yı işleten <span th:text="${yasal.sorumlu}">Ad Soyad</span> (“biz”) arasındadır.
+    Üye olurken kabul edersin. <a th:href="@{/kurallar}">Topluluk kuralları</a> bu koşulların parçasıdır.</p>
+
+  <div class="card card-pad">
+    <h2>1. <span th:text="${marka.ad}">KitAppLa</span> ne yapar</h2>
+    <p>Kitap bağışlamak, istemek ve takas etmek isteyenleri buluşturur. Hizmet ücretsizdir. Kitapların sahibi, satıcısı ya da taşıyıcısı
+      değiliz; teslim, üyeler arasında elden yapılır.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>2. Üyelik</h2>
+    <ul>
+      <li>Üye olmak için <strong>18 yaşını doldurmuş</strong> olman gerekir.</li>
+      <li>Bilgilerin doğru olmalı. Her kişi tek hesap açabilir; hesabını başkasına kullandıramazsın.</li>
+      <li>Şifreni gizli tut. Hesabının izinsiz kullanıldığını düşünürsen şifreni değiştir ve bize yaz.</li>
+      <li>Öğrenci doğrulamasında yalnızca kendi okul e-postanı ya da belgeni kullanabilirsin.</li>
+    </ul>
+  </div>
+
+  <div class="card card-pad">
+    <h2>3. İlanlar, öncelik ve kota</h2>
+    <ul>
+      <li>Yeni bağışlar ilk 48 saat yalnızca doğrulanmış öğrencilere açıktır.</li>
+      <li>Alma sınırı öğrenciler için 7 günde 3 ve 30 günde 10, diğer üyeler için 7 günde 1 ve 30 günde 3 kitaptır. Bağış ve takas bu sınıra girmez.</li>
+      <li>İlanın gerçeği yansıtmalı; kitabın eksiğini ve hasarını açıkça yaz.</li>
+      <li>Yalnızca sana ait olan ya da vermeye yetkili olduğun kitapları ilan edebilirsin. Korsan baskı, izinsiz çoğaltılmış kitap ve kütüphane kitabı ilan edilemez.</li>
+      <li>Bağışlanan kitap için para ya da başka bir karşılık isteyemezsin.</li>
+    </ul>
+  </div>
+
+  <div class="card card-pad">
+    <h2>4. Buluşma ve teslim</h2>
+    <ul>
+      <li>Buluşma, bir taraf önerip diğeri onaylayınca kesinleşir. Onaylanan yer ya da saat, iki tarafın onayıyla değişir; yanıt gelene kadar eskisi geçerlidir.</li>
+      <li>Onayladığın buluşmaya gelmezsen karşı taraf bunu bildirebilir. Bu, hesabına işlenir; tekrarlanırsa hesabın askıya alınabilir.
+        Bildirimin yanlış olduğunu düşünüyorsan bize yazarak itiraz edebilirsin.</li>
+      <li>Yanıtlanmayan öneri, saati geçtikten ve en az 24 saat bekledikten sonra ceza uygulanmadan kapatılabilir.</li>
+      <li>Kampüste, kalabalık ve aydınlık bir yerde buluş. Kitabı teslim alırken kontrol et. Ev adresini, T.C. kimlik numaranı ya da banka bilgilerini paylaşma.</li>
+      <li>Acil bir tehlike varsa önce 112'yi ara, sonra bize bildir.</li>
+    </ul>
+  </div>
+
+  <div class="card card-pad">
+    <h2>5. Yasak davranışlar</h2>
+    <ul>
+      <li>Taciz, tehdit, hakaret, ayrımcılık ya da nefret söylemi</li>
+      <li>Cinsel ya da şiddet içerikli paylaşım, küçüklerin güvenliğini tehlikeye atan her türlü içerik veya davranış</li>
+      <li>Sahte ilan, sahte belge, başkasının kimliğini kullanmak</li>
+      <li>Kitapları satmak ya da ticari amaçla toplamak</li>
+      <li>Reklam, spam, dolandırıcılık</li>
+      <li>Başkasının kişisel bilgisini izinsiz paylaşmak</li>
+      <li>Kotayı aşmak için birden fazla hesap açmak</li>
+      <li>Sistemi bozmaya, izinsiz erişmeye ya da verileri toplu çekmeye çalışmak</li>
+      <li>Hukuka aykırı her türlü içerik ve kullanım</li>
+    </ul>
+  </div>
+
+  <div class="card card-pad">
+    <h2>6. Paylaştığın içerik</h2>
+    <p>İlan metinlerin, görsellerin ve mesajların sana aittir ve sorumluluğu sendedir. Bunları hizmeti sunmak için saklamamıza, boyutlandırmamıza
+      ve sitede göstermemize izin verirsin. Bu izin ücretsizdir, yalnızca hizmetin çalışması içindir ve içerik silindiğinde sona erer.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>7. Şikâyet, engelleme ve askıya alma</h2>
+    <ul>
+      <li>İlanlardaki ve sohbetlerdeki <strong>Şikâyet et</strong> bağlantısıyla bize bildirim gönderebilirsin.</li>
+      <li>Karşılaşmak istemediğin üyeyi engelleyebilirsin. Engel, süren bir alışverişi kendiliğinden iptal etmez.</li>
+      <li>Koşullara ya da hukuka aykırı içeriği kaldırabilir, hesabı askıya alabiliriz. Yaptırım ihlalin ağırlığına ve tekrarına göre belirlenir.
+        Kaldırma gerekçesini bildirimle, askıya alma gerekçesini e-postayla iletiriz.</li>
+      <li>Askıya alınan hesapla giriş yapılamaz, süren eşleşmeler iptal edilir.
+        <a th:href="'mailto:' + ${marka.iletisimEpostasi()}" th:text="${marka.iletisimEpostasi()}">eposta</a> adresine yazarak itiraz edebilirsin.</li>
+      <li>İçeriğin haklarını ihlal ettiğini düşünen herkes, içeriğin bağlantısını ve gerekçesini aynı adrese yazabilir.</li>
+    </ul>
+  </div>
+
+  <div class="card card-pad">
+    <h2>8. Sorumluluk</h2>
+    <ul>
+      <li>Üyelerin davranışlarını, ilanların doğruluğunu ve kitapların durumunu garanti edemeyiz. Üyeler arasındaki teslim ve anlaşmazlıkların sorumluluğu ilgili üyelere aittir.</li>
+      <li>Hizmetin kesintisiz ya da hatasız çalışacağını taahhüt etmeyiz; bakım ya da arıza nedeniyle ara verilebilir.</li>
+      <li>Bu maddeler, kastımızdan ya da ağır kusurumuzdan doğan sorumluluğu ve kanunun sana tanıdığı, vazgeçilemeyen hakları sınırlamaz.</li>
+    </ul>
+  </div>
+
+  <div class="card card-pad">
+    <h2>9. Üyeliğin sona ermesi</h2>
+    <p>Hesabını istediğin zaman kendin silebilirsin; ayrıntılar <a th:href="@{/hesap-silme}">hesap silme</a> sayfasındadır. Hesabını sildiğinde
+      süren eşleşmelerin iptal edilir ve karşı tarafa haber verilir.</p>
+    <p>Hizmeti sonlandırmaya karar verirsek üyelere makul bir süre önce haber veririz.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>10. Kişisel veriler</h2>
+    <p>Verilerinin nasıl işlendiğini <a th:href="@{/aydinlatma}">Aydınlatma Metni</a> anlatır. O metin bilgilendirmedir, bu sözleşmenin parçası değildir.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>11. Değişiklikler</h2>
+    <p>Koşulları değiştirirsek yürürlükten en az 15 gün önce bildirim ya da e-postayla haber veririz. Yeni koşulları kabul etmezsen hesabını kapatabilirsin.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>12. Uygulanacak hukuk ve iletişim</h2>
+    <p>Türk hukuku uygulanır. Kanunun yetkili kıldığı mahkemelere ve varsa tüketici mercilerine başvurma hakkın saklıdır.</p>
+    <p><span th:text="${yasal.sorumlu}">Ad Soyad</span> · <span th:text="${yasal.adres}">Adres</span> ·
+      <a th:href="'mailto:' + ${marka.iletisimEpostasi()}" th:text="${marka.iletisimEpostasi()}">eposta</a></p>
+  </div>
+</div>
+
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

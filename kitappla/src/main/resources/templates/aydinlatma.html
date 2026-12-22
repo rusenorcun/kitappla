@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${marka.ad} + ' — Aydınlatma Metni')}"></head>
+<body>
+<div th:replace="~{fragments :: publicnav}"></div>
+<div th:replace="~{yasal-parcalar :: baslik('Kişisel veriler', 'Aydınlatma Metni', true)}"></div>
+
+<div class="container-narrow yasal">
+  <p>Bu metin, <span th:text="${marka.ad}">KitAppLa</span>'yı kullanırken hangi kişisel verilerini, neden ve nasıl işlediğimizi 6698 sayılı Kişisel
+    Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi gereğince anlatır. Bilgilendirme amaçlıdır; senden onay istemez.</p>
+
+  <div class="card card-pad">
+    <h2>1. Veri sorumlusu</h2>
+    <p><span th:text="${yasal.sorumlu}">Ad Soyad</span><br/>
+      Adres: <span th:text="${yasal.adres}">Adres</span><br/>
+      E-posta: <a th:href="'mailto:' + ${marka.iletisimEpostasi()}" th:text="${marka.iletisimEpostasi()}">eposta</a></p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>2. Hangi veriyi, neden ve hangi hukuki sebeple işliyoruz</h2>
+    <dl>
+      <dt>Ad soyad, e-posta, şifrenin özeti, kayıt tarihi, kabul ettiğin koşulların sürümü ve tarihi</dt>
+      <dd>Hesabını açmak, girişini sağlamak, e-postanı doğrulamak, şifreni sıfırlamak ve üyelik sözleşmesinin kurulduğunu gösterebilmek.
+        <em>Üyelik sözleşmesinin kurulması ve yürütülmesi (m. 5/2-c).</em></dd>
+      <dt>Okul (kayıtta istenir)</dt>
+      <dd>İstek ilanında hangi üniversiteden olduğunu göstermek ve kampüsüne uygun buluşma noktası önermek.
+        <em>Üyelik hizmetinin sunulması (m. 5/2-c).</em></dd>
+      <dt>Telefon (isteğe bağlı)</dt>
+      <dd>Şikâyet ya da uyuşmazlıkta yönetimin sana ulaşabilmesi.
+        <em>Topluluk güvenliğini sağlamaya yönelik meşru menfaatimiz (m. 5/2-f).</em></dd>
+      <dt>Okul e-postası ya da öğrenci belgesi, belge numarası, okul seviyesi (yalnızca öğrenci doğrulaması istersen)</dt>
+      <dd>Öğrenci olduğunu doğrulamak, 48 saatlik önceliği ve öğrenci kotasını tanımlamak.
+        <em>İstediğin öğrenci hizmetinin sunulması (m. 5/2-c).</em></dd>
+      <dt>Bağış, istek, talep ve takas kayıtların; ilan açıklamaların ve kapak görsellerin</dt>
+      <dd>İlanları yayınlamak, üyeleri eşleştirmek, kotayı hesaplamak.
+        <em>Üyelik sözleşmesinin yürütülmesi (m. 5/2-c).</em></dd>
+      <dt>Buluşma noktası, saati, notu ve onay kayıtları</dt>
+      <dd>Kitabın elden teslimini düzenlemek, hatırlatma göndermek.
+        <em>Üyelik sözleşmesinin yürütülmesi (m. 5/2-c).</em></dd>
+      <dt>Buluşmaya gelmeme sayısı, askıya alma bilgisi, engellediğin üyeler</dt>
+      <dd>Kuralları uygulamak, üyeleri korumak.
+        <em>Topluluk güvenliğine yönelik meşru menfaatimiz (m. 5/2-f).</em></dd>
+      <dt>Mesajların</dt>
+      <dd>Eşleştiğin kişiyle ya da yönetimle yazışmanı sağlamak.
+        <em>Üyelik sözleşmesinin yürütülmesi (m. 5/2-c).</em></dd>
+      <dt>Şikâyet kayıtları ve şikâyet edilen sohbetin mesajları</dt>
+      <dd>Şikâyeti incelemek ve sonuçlandırmak.
+        <em>Topluluk güvenliğine yönelik meşru menfaatimiz (m. 5/2-f); bir hakkın tesisi, kullanılması veya korunması (m. 5/2-e).</em></dd>
+      <dt>Bildirimler ve sana gönderilen e-postalar</dt>
+      <dd>İşlemlerini sana haber vermek. <em>Üyelik sözleşmesinin yürütülmesi (m. 5/2-c).</em></dd>
+      <dt>IP adresi, başarısız giriş kayıtları (e-postan maskelenerek), oturum bilgileri</dt>
+      <dd>Hesabını ele geçirme denemelerine karşı korumak, sistemi güvende tutmak.
+        <em>Bilgi güvenliğine yönelik meşru menfaatimiz (m. 5/2-f).</em></dd>
+    </dl>
+    <p>Bu işlemlerin hiçbirinde açık rızana dayanmıyoruz. İleride açık rıza gerektiren bir işlem olursa bunu ayrı bir metinle ayrıca sorarız.</p>
+    <p><strong>Öğrenci belgesi hakkında:</strong> e-Devlet öğrenci belgesinde T.C. kimlik numaran ve başka kimlik bilgilerin bulunabilir.
+      Bunlara ihtiyacımız yok; yüklemeden önce kapatabilirsin. Adın, okulun, öğrencilik durumun ve barkod numarası okunur kalsın.
+      Belge yüklemek istemiyorsan okul e-postanla da doğrulama yapabilirsin.</p>
+    <p>Ev adresi istemiyoruz. İlanlarda ve mesajlarda sağlık, inanç gibi hassas bilgiler paylaşmamanı rica ederiz.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>3. Verilerini nasıl topluyoruz</h2>
+    <p>Verilerini web sitesi ve mobil uygulama üzerinden, elektronik ortamda topluyoruz: formlara yazdıkların, yüklediğin dosyalar, yaptığın
+      işlemler ve sunucunun bağlantı sırasında kaydettiği teknik bilgiler. Belgeni yöneticimiz gözle inceler; okul e-postası doğrulaması otomatiktir.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>4. Kimler görüyor, kime aktarıyoruz</h2>
+    <h3>Site içinde</h3>
+    <ul>
+      <li>Bağış ilanındaki adını, istek ilanındaki adını ve okulunu üye olmayan ziyaretçiler de görebilir. Takas ilanındaki adın da görünür.</li>
+      <li>Buluşma bilgisini ve mesajlarını eşleştiğin kişi görür.</li>
+      <li>E-postanı ve telefonunu diğer üyelere göstermeyiz. Engellediğin üyeye de haber vermeyiz.</li>
+      <li>Yönetici; hesap bilgilerini, inceleme bekleyen öğrenci belgelerini ve şikâyetleri görebilir. Eşleşme sohbetlerini yalnızca o sohbet
+        hakkında açık bir şikâyet varken okuyabilir. Yönetime yazdığın destek mesajlarını okur.</li>
+    </ul>
+    <h3>Site dışında</h3>
+    <ul>
+      <li><strong>E-posta hizmeti:</strong> <span th:text="${yasal.epostaSaglayici}">Sağlayıcı</span>, sana doğrulama ve bilgilendirme e-postası
+        gönderebilmemiz için adını, e-posta adresini ve iletinin içeriğini işler. Bulunduğu ülke:
+        <span th:text="${yasal.epostaUlke}">Ülke</span>. <span th:text="${yasal.aktarimDayanagi}"></span></li>
+      <li><strong>Kitap satış siteleri:</strong> Kitap linki eklediğinde bilgileri sunucumuz okur; satış sitesine kimliğin gitmez. Ancak ön
+        izlemedeki ve bizde kopyası olmayan kapak görselleri doğrudan o siteden yüklenebilir. Bu durumda o site IP adresini görür.</li>
+      <li><strong>Yetkili kurumlar:</strong> Kanunen zorunlu olduğunda mahkeme, savcılık ve yetkili kurumlarla paylaşılır.</li>
+    </ul>
+    <p>Verilerini satmayız, reklam için kullanmayız ve paylaşmayız. Sunucumuzun bulunduğu ülke: <span th:text="${yasal.sunucuUlke}">Ülke</span>.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>5. Ne kadar saklıyoruz</h2>
+    <dl>
+      <dt>Hesap bilgileri, ilanlar, işlemler, mesajlar, bildirimler, şikâyetler</dt><dd>Hesabın açık olduğu sürece.</dd>
+      <dt>Öğrenci belgesi dosyası</dt><dd>İnceleme bitince, onaylansa da reddedilse de silinir.</dd>
+      <dt>Öğrenci belge numarası</dt><dd>Hesabın silinene kadar; aynı belgenin başka hesapta kullanılmasını önler.</dd>
+      <dt>Doğrulama ve şifre sıfırlama kayıtları</dt><dd>Süresi dolduktan 30 gün sonra silinir.</dd>
+      <dt>“Beni hatırla” kaydı</dt><dd>Son kullanımdan yaklaşık 30 gün sonra silinir.</dd>
+      <dt>Sunucu güvenlik kayıtları (IP)</dt><dd th:text="${yasal.kayitSuresi}">Süre</dd>
+    </dl>
+    <p><strong>Hesap silme:</strong> Hesabını sildiğinde adın, e-postan, telefonun, okul ve belge bilgilerin, şifre özetin, bildirimlerin,
+      ilan açıklamaların ve mesajlarının metni kaldırılır. Bağış, istek ya da takas kaydın varsa bu kayıt karşı tarafın geçmişinde “Silinmiş üye”
+      adıyla kalır; hiç kaydın yoksa hesabın tamamen silinir. Hakkındaki şikâyet inceleniyorsa ilgili yazışma inceleme bitince silinir.
+      Ayrıntılar <a th:href="@{/hesap-silme}">hesap silme sayfasında</a>.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>6. Hakların</h2>
+    <p>KVKK'nın 11. maddesine göre bize başvurarak:</p>
+    <ul>
+      <li>verilerinin işlenip işlenmediğini öğrenebilir, işlendiyse bilgi isteyebilirsin,</li>
+      <li>işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenebilirsin,</li>
+      <li>yurt içinde ya da yurt dışında kimlere aktarıldığını bilebilirsin,</li>
+      <li>eksik ya da yanlışsa düzeltilmesini isteyebilirsin,</li>
+      <li>kanundaki şartlar çerçevesinde silinmesini ya da yok edilmesini isteyebilirsin,</li>
+      <li>düzeltme ve silmenin, verinin aktarıldığı kişilere bildirilmesini isteyebilirsin,</li>
+      <li>yalnızca otomatik sistemlerle yapılan analiz sonucunda aleyhine çıkan bir sonuca itiraz edebilirsin,</li>
+      <li>kanuna aykırı işleme yüzünden zarara uğradıysan giderilmesini talep edebilirsin.</li>
+    </ul>
+    <p>Başvurunu hesabında kayıtlı e-postadan <a th:href="'mailto:' + ${marka.iletisimEpostasi()}" th:text="${marka.iletisimEpostasi()}">eposta</a>
+      adresine ya da yazılı olarak yukarıdaki adrese gönderebilirsin. En geç 30 gün içinde, kural olarak ücretsiz yanıtlarız.
+      Yanıtımızı yeterli bulmazsan Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin.</p>
+  </div>
+
+  <div class="card card-pad">
+    <h2>7. Değişiklikler</h2>
+    <p>Bu metni değiştirirsek yeni tarihini burada yazar, önemli değişiklikleri üyelere bildirim ya da e-postayla haber veririz.</p>
+  </div>
+</div>
+
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

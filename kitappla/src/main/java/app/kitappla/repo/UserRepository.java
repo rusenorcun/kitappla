@@ -26,17 +26,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByStudentStatusAndDocumentPathIsNotNullOrderByCreatedAtDesc(StudentStatus status);
     long countByStudentStatusAndDocumentPathIsNotNull(StudentStatus status);
     List<User> findTop100ByStudentStatusOrderByCreatedAtDesc(StudentStatus status);
-    List<User> findTop200ByOrderByCreatedAtDesc();
-    List<User> findTop200ByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByCreatedAtDesc(String name, String email);
+
+    /** Yönetim listesi: silinmiş (anonimleştirilmiş) hesaplar görünmez. {@code desen} küçük harfli LIKE. */
+    @org.springframework.data.jpa.repository.Query("""
+           select u from User u where u.deletedAt is null
+             and (lower(u.name) like :desen escape '\\' or lower(u.email) like :desen escape '\\')
+           order by u.createdAt desc
+           """)
+    List<User> ara(@org.springframework.data.repository.query.Param("desen") String desen,
+                   org.springframework.data.domain.Limit sinir);
+
+    long countByDeletedAtIsNull();
     long countByAdminTrue();
 
     /** Ana sayfadaki üye sayısı: yalnızca e-posta adresini doğrulamış kullanıcılar. */
-    long countByEmailVerifiedTrue();
+    long countByEmailVerifiedTrueAndDeletedAtIsNull();
 
     /** Şikâyet bildirimi gönderilecek yöneticiler (tüm üyeleri okumadan). */
     List<User> findByAdminTrue();
 
     /** Şikâyet sohbetinde varsayılan yönetici tarafı. */
     Optional<User> findFirstByAdminTrueOrderByIdAsc();
-    long countByBlockedTrue();
+    long countByBlockedTrueAndDeletedAtIsNull();
 }

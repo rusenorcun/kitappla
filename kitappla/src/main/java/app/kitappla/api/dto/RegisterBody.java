@@ -14,5 +14,10 @@ public record RegisterBody(
         @Size(max = 200, message = "Okul adı çok uzun.") String school,
         @Size(max = 40, message = "Okul seviyesi geçersiz.") String level,
         @Size(max = 40, message = "Telefon en fazla 40 karakter olabilir.") String phone,
-        @Size(max = 500, message = "Adres en fazla 500 karakter olabilir.") String address
-) {}
+        @Size(max = 500, message = "Adres en fazla 500 karakter olabilir.") String address,
+        @jakarta.validation.constraints.AssertTrue(message = KOSUL_ONAYI)
+        @jakarta.validation.constraints.NotNull(message = KOSUL_ONAYI) Boolean acceptedTerms
+) {
+    public static final String KOSUL_ONAYI =
+            "Üye olmak için 18 yaşından büyük olmalı, Kullanım Koşulları'nı ve Topluluk Kuralları'nı kabul etmelisin.";
+}

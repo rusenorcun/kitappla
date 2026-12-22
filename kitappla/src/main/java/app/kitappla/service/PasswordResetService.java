@@ -62,21 +62,21 @@ public class PasswordResetService {
 
         users.findByEmail(normalized).ifPresentOrElse(user -> {
             if (user.isBlocked()) {
-                log.info("Askıdaki hesap için şifre sıfırlama istendi: {}", normalized);
+                log.info("Askıdaki hesap için şifre sıfırlama istendi: {}", app.kitappla.security.LoginAttemptService.maskEmail(normalized));
                 return;
             }
             // Jeton sınırı aşıldığında hata dışarı sızarsa, kayıtlı adres "çok fazla istek",
             // kayıtsız adres jenerik cevap alırdı; bu fark tek başına hesap sayacı olur.
             // Sınır yine uygulanır, yalnızca sonucu çağırana bildirilmez.
             if (tokens.limitDoldu(user, TokenType.PASSWORD_RESET)) {
-                log.info("Şifre sıfırlama istek sınırı aşıldı: {}", normalized);
+                log.info("Şifre sıfırlama istek sınırı aşıldı: {}", app.kitappla.security.LoginAttemptService.maskEmail(normalized));
                 return;
             }
             String token = tokens.issue(user, TokenType.PASSWORD_RESET);
             mail.send(user.getEmail(), "Şifre sıfırlama", "sifre-sifirlama",
                     Map.of("ad", user.getName(),
                            "link", mail.baseUrl() + (mobil ? "/uygulamada-ac/sifre-sifirla?token=" : "/sifre-sifirla?token=") + token));
-        }, () -> log.info("Kayıtsız adres için şifre sıfırlama istendi: {}", normalized));
+        }, () -> log.info("Kayıtsız adres için şifre sıfırlama istendi: {}", app.kitappla.security.LoginAttemptService.maskEmail(normalized)));
     }
 
     /** Bağlantıdaki jetonun hâlâ geçerli olup olmadığı (form gösterilmeden önce). */

@@ -103,7 +103,8 @@ class WebContractTest extends ContractTestBase {
                         .param("email", email)
                         .param("password", "sifre12345")
                         .param("school", "ATATURK_UNIVERSITESI")
-                        .param("phone", "05559876543"))
+                        .param("phone", "05559876543")
+                        .param("acceptedTerms", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?kayit"));
     }
@@ -119,7 +120,8 @@ class WebContractTest extends ContractTestBase {
                         .param("email", user.email())
                         .param("password", "sifre12345")
                         .param("school", "ATATURK_UNIVERSITESI")
-                        .param("phone", "05559876543"))
+                        .param("phone", "05559876543")
+                        .param("acceptedTerms", "true"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("register"))
                 .andExpect(model().attributeExists("error"))

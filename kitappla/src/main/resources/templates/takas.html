@@ -46,7 +46,7 @@
           <div class="row gap-12">
             <div th:if="${!s.book.hasCover()}" class="cover"
                  th:style="'width:52px;height:74px;flex-shrink:0;padding:0;background:' + ${s.book.coverColor}"></div>
-            <img th:if="${s.book.hasCover()}" th:src="${s.book.coverUrl}" alt="" loading="lazy" decoding="async"
+            <img th:if="${s.book.hasCover()}" th:src="${s.book.kucukKapak}" alt="" loading="lazy" decoding="async"
                  style="width:52px;height:74px;object-fit:cover;border-radius:7px;flex-shrink:0"/>
             <div style="flex:1">
               <div style="font-size:15px;font-weight:800" th:text="${s.book.title}">Kitap</div>

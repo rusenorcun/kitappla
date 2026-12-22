@@ -3,12 +3,14 @@ package app.kitappla.security;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,10 +30,15 @@ public class LoginAttemptService {
     private final int maxAttemptsIp;
     private final Duration window;
     private final Cache<String, Deque<Instant>> failures;
+    private final List<IpAddressMatcher> kampusAglari;
 
     public LoginAttemptService(@Value("${kitappla.login.max-attempts:8}") int maxAttempts,
                                @Value("${kitappla.login.max-attempts-ip:40}") int maxAttemptsIp,
-                               @Value("${kitappla.login.window-minutes:15}") int windowMinutes) {
+                               @Value("${kitappla.login.window-minutes:15}") int windowMinutes,
+                               @Value("${kitappla.login.kampus-aglari:},${kitappla.login.ek-kampus-aglari:}")
+                               List<String> kampusAglari) {
+        this.kampusAglari = kampusAglari.stream().map(String::trim).filter(a -> !a.isEmpty())
+                .map(IpAddressMatcher::new).toList();
         this.maxAttempts = maxAttempts;
         this.maxAttemptsIp = maxAttemptsIp;
         this.window = Duration.ofMinutes(windowMinutes);
@@ -61,9 +68,21 @@ public class LoginAttemptService {
         return isKeyBlocked(key, maxAttempts);
     }
 
-    /** Belirli bir IP'nin küresel kilitli olup olmadığını denetler. */
+    /**
+     * Belirli bir IP'nin küresel kilitli olup olmadığını denetler. Kampüs ağları muaftır: eduroam'da çok sayıda
+     * öğrenci aynı adresten çıkar, birkaçının yanlış şifresi hepsini kilitlerdi. Hesap başına sınır orada da geçerlidir.
+     */
     public boolean isIpBlocked(String ip) {
-        return isKeyBlocked(ipKey(ip), maxAttemptsIp);
+        return !kampusAgi(ip) && isKeyBlocked(ipKey(ip), maxAttemptsIp);
+    }
+
+    private boolean kampusAgi(String ip) {
+        if (ip == null) return false;
+        try {
+            return kampusAglari.stream().anyMatch(ag -> ag.matches(ip));
+        } catch (IllegalArgumentException ex) {
+            return false;   // IP biçiminde olmayan değer
+        }
     }
 
     /** Başarısız denemeyi hem e-posta+IP hem de yalnız-IP sayacına kaydeder. */
@@ -73,7 +92,7 @@ public class LoginAttemptService {
         if (emailSayisi >= UYARI_ESIGI || ipSayisi >= UYARI_ESIGI) {
             log.warn("Tekrarlanan başarısız giriş: hesap={} ip={} hesapDeneme={}/{} ipDeneme={}/{}{}",
                     maskEmail(email), ip, emailSayisi, maxAttempts, ipSayisi, maxAttemptsIp,
-                    (emailSayisi >= maxAttempts || ipSayisi >= maxAttemptsIp) ? " KİLİTLENDİ" : "");
+                    (emailSayisi >= maxAttempts || isIpBlocked(ip)) ? " KİLİTLENDİ" : "");
         } else {
             log.info("Başarısız giriş: hesap={} ip={}", maskEmail(email), ip);
         }

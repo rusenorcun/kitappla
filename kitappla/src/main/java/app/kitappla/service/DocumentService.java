@@ -126,7 +126,7 @@ public class DocumentService {
         return true;
     }
 
-    /** Başarısız işlemlerde diske yazılan dosyayı siler. */
+    /** Belge dosyasını siler (başarısız başvuru, sonuçlanan inceleme, silinen hesap). */
     public void discard(String fileName) {
         if (fileName == null || fileName.isBlank()) return;
         try {
@@ -134,7 +134,9 @@ public class DocumentService {
             if (target.startsWith(documentDir.toAbsolutePath())) {
                 Files.deleteIfExists(target);
             }
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            // Kimlik verisi taşıyan dosya diskte kaldı: elle silinmesi gerekir
+            log.warn("Öğrenci belgesi silinemedi ({}): {}", fileName, ex.getMessage());
         }
     }
 

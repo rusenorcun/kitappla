@@ -69,7 +69,7 @@ class DonationPagesTest {
                 "Y", null, null, null, null), 1, TargetLevel.HEPSI, DonationSource.OWN, null);
         Claim c = donationService.claim(d.getId(), alici);
 
-        admin.setBlocked(yonetici, bagisci.getId(), true);
+        admin.setBlocked(yonetici, bagisci.getId(), true, "Kural ihlali");
 
         mvc.perform(get("/aldiklarim").with(user(as(alici))))
                 .andExpect(content().string(containsString("İptal edildi")))
@@ -183,7 +183,7 @@ class DonationPagesTest {
         mvc.perform(get("/bagislarim").with(user(as(donor))))
                 .andExpect(content().string(not(containsString("Ankara Çankaya 42"))))
                 .andExpect(content().string(not(containsString("Kargoya verdim"))))
-                .andExpect(content().string(containsString("Buluşma ayarla")));
+                .andExpect(content().string(containsString("Buluşma öner")));
     }
 
     @Test
@@ -245,7 +245,7 @@ class DonationPagesTest {
 
         // Yüz yüze teslimde önce buluşma ayarlanır; o zamana kadar "Teslim aldım" çıkmaz
         mvc.perform(get("/aldiklarim").with(user(as(alici))))
-                .andExpect(content().string(containsString("Buluşma ayarla")))
+                .andExpect(content().string(containsString("Buluşma öner")))
                 .andExpect(content().string(containsString("İptal et")))
                 .andExpect(content().string(not(containsString("Teslim aldım"))));
 

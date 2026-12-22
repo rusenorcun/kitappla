@@ -6,7 +6,7 @@
 
 <div class="container" style="padding-top:28px; padding-bottom:56px; max-width:1000px">
   <h1 style="font-size:26px;font-weight:800;letter-spacing:-.6px;margin:0 0 6px">Üyeler</h1>
-  <p class="muted" style="font-weight:500;margin:0 0 22px">Yetki ver, askıya al ya da kaydı olmayan üyeleri sil.</p>
+  <p class="muted" style="font-weight:500;margin:0 0 22px">Yetki ver, askıya al ya da sil.</p>
 
   <div th:replace="~{fragments :: adminnav('uyeler')}"></div>
 
@@ -26,7 +26,7 @@
 
   <div class="stack gap-10" th:unless="${#lists.isEmpty(uyeler)}">
     <div th:each="u : ${uyeler}" class="card card-pad row gap-14"
-         th:style="${u.blocked} ? 'opacity:.72' : ''" style="flex-wrap:wrap">
+         th:styleappend="${u.blocked} ? ';opacity:.72' : ''" style="flex-wrap:wrap">
       <div class="avatar" style="flex-shrink:0" th:text="${u.initials}">AD</div>
 
       <div style="flex:1;min-width:180px">
@@ -59,7 +59,11 @@
         </th:block>
         <th:block th:if="${!u.blocked}">
           <form th:action="@{'/admin/uyeler/' + ${u.id} + '/askiya-al'}" method="post" style="margin:0"
+                class="row gap-8"
                 onsubmit="return confirm('Üye askıya alınınca süren talep, istek ve takasları iptal edilir; karşı taraflara hakları iade edilir ve bildirim gider. Askı kaldırılsa da bu süreçler geri gelmez. Devam edilsin mi?')">
+            <input class="input" name="reason" required maxlength="300" placeholder="Askı gerekçesi"
+                   th:aria-label="${u.name} + ' için askıya alma gerekçesi'"
+                   title="Üyeye e-postayla iletilir" style="width:180px;padding:7px 11px;font-size:13px"/>
             <button class="btn btn-soft btn-sm" type="submit">Askıya al</button>
           </form>
         </th:block>
@@ -81,7 +85,7 @@
         </th:block>
 
         <form th:action="@{'/admin/uyeler/' + ${u.id} + '/sil'}" method="post" style="margin:0"
-              onsubmit="return confirm('Bu üye kalıcı olarak silinsin mi?')">
+              onsubmit="return confirm('Bu üye kalıcı olarak silinsin mi? Süren işlemleri iptal edilir, kişisel bilgileri kaldırılır. Geri alınamaz.')">
           <button class="btn btn-soft btn-sm" type="submit"
                   style="color:var(--accent-strong)">Sil</button>
         </form>
@@ -90,7 +94,8 @@
   </div>
 
   <p class="muted" style="font-size:13px;font-weight:500;margin-top:18px">
-    Bağış, istek ya da takas kaydı olan üyeler silinemez; geçmişin bozulmaması için askıya alınır.
+    Askıya alma gerekçesi üyeye e-postayla gider. Bağış, istek ya da takas kaydı olan üye silinince karşı tarafların
+    geçmişinde “Silinmiş üye” olarak kalır; kaydı olmayan üye tamamen silinir.
   </p>
 </div>
 </body>

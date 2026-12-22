@@ -31,14 +31,44 @@
    th:title="'Bu ' + (${kind} == 'swap_book' ? 'takas ilanını' : (${kind} == 'donation' ? 'ilanı' : 'süreci')) + ' yönetime bildir'">
   Şikâyet et</a>
 
-<!--/* Buluşma saati geçtiyse "gelmedi" bildirimi.
+<!--/* Onay bekleyen öneri ya da değişiklik isteği: karar verecek taraf düğmeleri, öneren durumu görür.
+       action: buluşma ucu (/bulusma/{tür}/{id}) */-->
+<div th:fragment="bulusmaOnayi(action, meeting, geri)" th:if="${meeting != null and meeting.approvalToken != null}"
+     th:with="bekleyen=${meeting.isAwaiting(currentUser.id)}"
+     class="card card-pad" style="background:var(--accent-soft);border-color:transparent;margin-top:12px">
+  <div style="font-size:14px;font-weight:800;line-height:1.5"
+       th:text="${meeting.changePending}
+                ? (${bekleyen} ? 'Karşı taraf buluşmayı değiştirmek istiyor' : 'Değişiklik isteğin yanıt bekliyor')
+                : (${bekleyen} ? 'Karşı taraf bu buluşmayı önerdi' : 'Karşı tarafın onayı bekleniyor')">Durum</div>
+  <div th:if="${meeting.changePending}" style="font-size:14px;font-weight:700;margin-top:4px;overflow-wrap:anywhere">
+    Yeni: <span th:text="${meeting.changeText}">Yer, zaman</span></div>
+  <p class="muted" style="font-size:12px;font-weight:500;line-height:1.5;margin:6px 0 0"
+     th:text="${meeting.changePending} ? 'Kabul edilene kadar mevcut buluşma geçerli.'
+              : (${bekleyen} ? 'Uygun değilse aşağıdan başka bir yer ya da saat öner.' : 'Onaylandığında buluşma kesinleşir.')">Açıklama</p>
+  <div class="row gap-8" style="margin-top:12px;flex-wrap:wrap" th:if="${bekleyen or meeting.changePending}">
+    <form th:if="${bekleyen}" th:action="${action + '/onayla'}" method="post" style="margin:0">
+      <input type="hidden" name="geri" th:value="${geri}"/>
+      <input type="hidden" name="oneri" th:value="${meeting.approvalToken}"/>
+      <button class="btn btn-sage btn-sm" type="submit">Onayla</button>
+    </form>
+    <form th:if="${meeting.changePending}" th:action="${action + '/degisiklik-kapat'}" method="post" style="margin:0">
+      <input type="hidden" name="geri" th:value="${geri}"/>
+      <input type="hidden" name="oneri" th:value="${meeting.approvalToken}"/>
+      <button class="btn btn-soft btn-sm" type="submit" th:text="${bekleyen} ? 'Reddet' : 'İsteği geri çek'">Reddet</button>
+    </form>
+  </div>
+</div>
+
+<!--/* Onaylanmış buluşmanın saati geçtiyse "gelmedi" bildirimi; öneri hiç yanıtlanmadıysa cezasız kapatma.
        action: gönderilecek uç, geri: işlem sonrası dönülecek sayfa */-->
 <form th:fragment="gelmediFormu(action, meeting, geri)" th:action="${action}" method="post" style="margin:0"
-      th:if="${meeting != null and meeting.arranged and meeting.at != null
-              and meeting.at.isBefore(T(java.time.Instant).now())}"
-      onsubmit="return confirm('Karşı tarafın buluşmaya gelmediğini bildirmek üzeresin. Emin misin?')">
+      th:if="${meeting != null and (meeting.missable or meeting.isUnansweredFor(currentUser.id))}"
+      th:data-soru="${meeting.missable} ? 'Karşı tarafın buluşmaya gelmediğini bildirmek üzeresin. Emin misin?'
+                    : 'Karşı taraf yanıt vermediği için kayıt kapanacak. Kimse cezalandırılmaz. Emin misin?'"
+      onsubmit="return confirm(this.dataset.soru)">
   <input type="hidden" name="geri" th:value="${geri}"/>
-  <button class="btn btn-soft btn-sm" type="submit" style="color:var(--accent-strong)">Gelmedi</button>
+  <button class="btn btn-soft btn-sm" type="submit" style="color:var(--accent-strong)"
+          th:text="${meeting.missable} ? 'Gelmedi' : 'Yanıt gelmedi, kapat'">Gelmedi</button>
 </form>
 
 <!--/* Buluşma ayarlama / güncelleme formu.
@@ -47,10 +77,12 @@
        noktalar: seçilebilir teslim noktaları
        geri    : kaydettikten sonra dönülecek sayfa (iki taraf da ayarlayabilir) */-->
 <div th:fragment="bulusmaFormu(action, meeting, noktalar, geri)" style="margin-top:12px">
-  <details class="card card-pad" th:open="${meeting == null or !meeting.arranged}">
+  <div th:replace="~{bulusma-fragments :: bulusmaOnayi(${action}, ${meeting}, ${geri})}"></div>
+  <details class="card card-pad" style="margin-top:12px" th:open="${meeting == null or !meeting.arranged}">
     <summary style="font-size:14px;font-weight:800;cursor:pointer;list-style:none"
-             th:text="${meeting != null and meeting.arranged} ? 'Buluşmayı değiştir' : 'Buluşma ayarla'">
-      Buluşma ayarla</summary>
+             th:text="${meeting == null or !meeting.arranged} ? 'Buluşma öner'
+                      : (${meeting.confirmed} ? 'Değişiklik iste' : 'Başka yer ya da saat öner')">
+      Buluşma öner</summary>
 
     <form th:action="${action}" method="post" style="margin-top:14px">
       <input type="hidden" name="geri" th:value="${geri}"/>
@@ -77,9 +109,9 @@
                th:value="${meeting != null ? meeting.atInputFormat : ''}" required/>
       </div>
 
-      <button class="btn btn-primary btn-sm" type="submit">Kaydet ve karşı tarafa bildir</button>
+      <button class="btn btn-primary btn-sm" type="submit">Karşı tarafa gönder</button>
       <p class="muted" style="font-size:12px;font-weight:500;margin:10px 0 0">
-        Listeden nokta seç ya da yeri kendin yaz. Karşı taraf değiştirmek isterse o da güncelleyebilir.
+        Listeden nokta seç ya da yeri kendin yaz. Karşı taraf onaylayınca geçerli olur.
       </p>
     </form>
   </details>

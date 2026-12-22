@@ -39,7 +39,8 @@ class AuthContractTest extends ContractTestBase {
                 "email", email,
                 "password", "sifre12345",
                 "school", "ATATURK_UNIVERSITESI",
-                "phone", "05559876543"
+                "phone", "05559876543",
+                "acceptedTerms", true
         );
 
         MvcResult res = mvc.perform(post("/api/v1/auth/register")
@@ -101,7 +102,8 @@ class AuthContractTest extends ContractTestBase {
                 "name", "İkinci Kullanıcı",
                 "email", user1.email(),
                 "password", "sifre12345",
-                "school", "ATATURK_UNIVERSITESI"
+                "school", "ATATURK_UNIVERSITESI",
+                "acceptedTerms", true
         );
 
         MvcResult res = mvc.perform(post("/api/v1/auth/register")

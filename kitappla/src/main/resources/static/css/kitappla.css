@@ -1,6 +1,11 @@
 /* KitAppLa — tasarım sistemi.
-   Yazı tipi <head>'de (fragments :: head) preconnect ile yüklenir; CSS içinden @import
-   ikinci bir zincirleme istek açıp ilk çizimi geciktiriyordu. */
+   Yazı tipi kendi sunucumuzdan verilir: Google'a istek gitmez, ziyaretçinin IP'si paylaşılmaz.
+   Tek değişken dosya 200-800 kalınlıklarını taşır (SIL OFL lisanslı). */
+
+@font-face{
+  font-family:'Plus Jakarta Sans'; font-style:normal; font-weight:200 800; font-display:swap;
+  src:url('/fonts/plus-jakarta-sans.woff?v=1') format('woff');
+}
 
 :root{
   color-scheme: light;
@@ -258,7 +263,7 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled{
 /* FOOTER */
 .footer{ border-top:1px solid var(--line); padding:36px 32px; display:flex; align-items:center;
   justify-content:space-between; flex-wrap:wrap; gap:16px; margin-top:auto; width:100%; }
-.footer .links{ display:flex; gap:24px; font-size:14px; color:var(--muted); font-weight:600; }
+.footer .links{ display:flex; flex-wrap:wrap; gap:10px 24px; font-size:14px; color:var(--muted); font-weight:600; }
 
 /* Uygulama navigasyonu tek satıra sığmayacak kadar uzun (üye ~1136px,
    yönetici ~1232px). Bağlantıları gizlemek yerine alta kaydırılabilir bir
@@ -406,3 +411,21 @@ a:hover > .ok{ transform:translateX(3px); color:var(--accent); }
   .nav-cikis{ display:none; }
   .nav > .row .btn-sm{ padding:8px 12px; }
 }
+
+/* ---------- Politika metinleri ---------- */
+.yasal-baslik{ font-size:clamp(28px,6vw,38px); font-weight:800; letter-spacing:-.8px; line-height:1.15; margin:0; }
+.yasal{ padding-bottom:56px; display:flex; flex-direction:column; gap:16px; }
+.yasal, .yasal .card{ font-size:15px; font-weight:500; line-height:1.7; overflow-wrap:anywhere; }
+.yasal p{ margin:0; }
+.yasal .card > * + *{ margin-top:12px; }
+.yasal h2{ font-size:19px; font-weight:800; line-height:1.35; margin:0; }
+.yasal h3{ font-size:15px; font-weight:800; margin:0; }
+.yasal ul{ margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; }
+.yasal dl{ margin:0; }
+.yasal dt{ font-weight:800; }
+.yasal dd{ margin:2px 0 14px; }
+.yasal dd em{ display:block; font-style:normal; font-size:13px; color:var(--muted); }
+.yasal a{ font-weight:700; text-decoration:underline; }
+.onay{ display:flex; gap:10px; align-items:flex-start; font-size:14px; font-weight:600; line-height:1.55; cursor:pointer; }
+.onay input{ width:18px; height:18px; margin:2px 0 0; flex-shrink:0; accent-color:var(--accent); outline:1px solid var(--faint); outline-offset:1px; border-radius:3px; }
+.onay a{ font-weight:800; text-decoration:underline; }

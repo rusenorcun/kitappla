@@ -103,7 +103,8 @@ public abstract class ContractTestBase {
                 "email", email,
                 "password", password,
                 "school", "ATATURK_UNIVERSITESI",
-                "phone", "05551234567"
+                "phone", "05551234567",
+                "acceptedTerms", true
         );
 
         MvcResult res = mvc.perform(post("/api/v1/auth/register")

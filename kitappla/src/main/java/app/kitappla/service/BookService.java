@@ -14,6 +14,9 @@ import java.util.Optional;
 @Service
 public class BookService {
 
+    /** books.title sütununun uzunluğu. */
+    private static final int EN_UZUN_AD = 255;
+
     private final BookRepository books;
     private final OpenGraphService openGraph;
     private final CoverService covers;
@@ -33,7 +36,7 @@ public class BookService {
 
     /** Ad + yazar eşleşmesiyle mevcut kitabı bulur (büyük/küçük harf duyarsız). */
     public Optional<Book> find(String title, String author) {
-        String t = clean(title, 300);
+        String t = clean(title, EN_UZUN_AD);
         if (t == null) return Optional.empty();
         String a = clean(author, 200);
         return books.findFirstByTitleAndAuthorNormalized(t, a);
@@ -56,7 +59,7 @@ public class BookService {
      */
     public Book findOrCreate(String title, String author, String purchaseLink, String coverUrl,
                              String description, Long createdBy) {
-        String t = clean(title, 300);
+        String t = clean(title, EN_UZUN_AD);
         String a = clean(author, 200);
         String link = clean(purchaseLink, 1000);
         if (link != null && !link.matches("(?i)^https?://.+")) {
@@ -68,7 +71,7 @@ public class BookService {
         // Link varsa eksikleri OpenGraph ile tamamla
         if (link != null && (t == null || cover == null || a == null || desc == null)) {
             BookMetadata meta = openGraph.fetch(link);
-            if (t == null) t = clean(meta.title(), 300);
+            if (t == null) t = clean(meta.title(), EN_UZUN_AD);
             if (cover == null) cover = clean(meta.imageUrl(), 1000);
             if (a == null) a = clean(meta.author(), 200);
             if (desc == null) desc = clean(meta.description(), 1000);

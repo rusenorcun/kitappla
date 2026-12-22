@@ -38,7 +38,7 @@ public class FreshPrincipalFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String yol = request.getRequestURI().substring(request.getContextPath().length());
-        return yol.startsWith("/css/") || yol.startsWith("/js/") || yol.startsWith("/webjars/")
+        return yol.startsWith("/css/") || yol.startsWith("/js/") || yol.startsWith("/fonts/") || yol.startsWith("/webjars/")
                 || yol.startsWith("/uploads/covers/") || yol.startsWith("/favicon.");
     }
 

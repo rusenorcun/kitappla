@@ -59,7 +59,7 @@
         <div style="text-align:center; padding:12px 0 16px">
           <div th:if="${!svc.theirBookIn(offer, me).book.hasCover()}" class="cover"
                th:style="'width:120px;height:170px;margin:0 auto 14px;border-radius:10px;box-shadow:var(--shadow);background:' + ${svc.theirBookIn(offer, me).book.coverColor}"></div>
-          <img th:if="${svc.theirBookIn(offer, me).book.hasCover()}" th:src="${svc.theirBookIn(offer, me).book.coverUrl}" alt=""
+          <img th:if="${svc.theirBookIn(offer, me).book.hasCover()}" th:src="${svc.theirBookIn(offer, me).book.kucukKapak}" alt=""
                style="width:120px;height:170px;object-fit:cover;border-radius:10px;box-shadow:var(--shadow);margin:0 auto 14px;display:block"/>
 
           <h2 style="font-size:19px;font-weight:800;margin:0 0 4px" th:text="${svc.theirBookIn(offer, me).book.title}">Kitap Başlığı</h2>
@@ -89,7 +89,7 @@
         <div style="text-align:center; padding:12px 0 16px">
           <div th:if="${!svc.myBookIn(offer, me).book.hasCover()}" class="cover"
                th:style="'width:120px;height:170px;margin:0 auto 14px;border-radius:10px;box-shadow:var(--shadow);background:' + ${svc.myBookIn(offer, me).book.coverColor}"></div>
-          <img th:if="${svc.myBookIn(offer, me).book.hasCover()}" th:src="${svc.myBookIn(offer, me).book.coverUrl}" alt=""
+          <img th:if="${svc.myBookIn(offer, me).book.hasCover()}" th:src="${svc.myBookIn(offer, me).book.kucukKapak}" alt=""
                style="width:120px;height:170px;object-fit:cover;border-radius:10px;box-shadow:var(--shadow);margin:0 auto 14px;display:block"/>
 
           <h2 style="font-size:19px;font-weight:800;margin:0 0 4px" th:text="${svc.myBookIn(offer, me).book.title}">Kitap Başlığı</h2>

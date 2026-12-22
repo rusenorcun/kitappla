@@ -87,4 +87,6 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     @Query("select c.refId as refId, c.id as id from Conversation c where c.kind = :kind and c.refId in :refIds and c.activeKey = 0")
     List<SohbetKimligi> findIdsByKindAndRefIds(@Param("kind") ConversationKind kind,
                                                @Param("refIds") Collection<Long> refIds);
+
+    List<Conversation> findByUserAOrUserB(User a, User b);
 }

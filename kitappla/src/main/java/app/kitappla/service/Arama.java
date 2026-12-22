@@ -15,6 +15,8 @@ final class Arama {
     static String desen(String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         String kacisli = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + kacisli + "%";
+        // Java "İ"yi i + birleşen nokta (U+0307) yapar, PostgreSQL ise düz "i": aradaki fark yüzünden "İnce Memed"
+        // hiçbir şey bulmuyordu. Joker iki biçimle de eşleşir ve dizini (pg_trgm) kullanılabilir bırakır.
+        return "%" + kacisli.replace("i\u0307", "i%") + "%";
     }
 }

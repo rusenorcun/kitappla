@@ -124,6 +124,9 @@ public class SecurityConfig {
         http
             .securityMatcher("/api/v1/**")
             .csrf(csrf -> csrf.csrfTokenRepository(apiCsrfTokenRepository))
+            // API'de "girişten sonra geri dön" yoktur; açık kalırsa kimliksiz her istek (botlar) 14 gün yaşayan
+            // bir oturum açıp sunucu belleğinde birikir.
+            .requestCache(cache -> cache.disable())
             .sessionManagement(session -> session
                 // Mobil + web (+ ikinci cihaz) birlikte kullanımı bozulmasın diye 1 değil 3; yine de sınırsız
                 // oturum çalıntı kimlik bilgisiyle sessizce çoğalmasın. Aşan yeni girişte EN ESKİ oturum
@@ -216,9 +219,10 @@ public class SecurityConfig {
                 // Herkese açık: tanıtım sayfaları, keşif ve kitap detayı, kimlik, statik dosyalar.
                 // Öğrenci belgeleri BİLEREK dışarıda: yalnızca /admin ucundan erişilir.
                 .requestMatchers("/", "/sss", "/kurallar", "/gizlilik", "/iletisim",
+                        "/aydinlatma", "/kosullar", "/hesap-silme",
                         "/kesfet/**", "/kesfet", "/kitap/**", "/istekler", "/register", "/login",
                         "/sifremi-unuttum", "/sifre-sifirla", "/eposta-dogrula", "/uygulamada-ac/**",
-                        "/css/**", "/js/**", "/webjars/**", "/uploads/covers/**",
+                        "/css/**", "/js/**", "/fonts/**", "/webjars/**", "/uploads/covers/**",
                         "/favicon.ico", "/favicon.svg", "/error", "/saglik",
                         // Android App Links doğrulaması kimliksiz ve yönlendirmesiz okunmalı
                         "/.well-known/assetlinks.json").permitAll()

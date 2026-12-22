@@ -48,6 +48,7 @@ public class ReminderService {
     /** Varsayılan olarak 10 dakikada bir. */
     @Scheduled(fixedDelayString = "${kitappla.reminder.interval-ms:600000}",
                initialDelayString = "${kitappla.reminder.initial-delay-ms:60000}")
+    @Transactional   // sendDue() aynı nesneden çağrıldığı için kendi işareti burada etkisiz kalır
     public void hatirlat() {
         int gonderilen = sendDue();
         if (gonderilen > 0) log.info("{} buluşma hatırlatması gönderildi.", gonderilen);
@@ -62,7 +63,7 @@ public class ReminderService {
 
         for (Claim c : claims.findYaklasanBulusmalar(ClaimStatus.ARRANGED, simdi, esik)) {
             String metin = "\"" + c.getDonation().getBook().getTitle() + "\" buluşman yaklaşıyor: "
-                    + meetings.summary(c.getMeeting());
+                    + ozet(c.getMeeting());
             notifications.notify(c.getStudent(), "bulusma_hatirlatma", metin, "/aldiklarim");
             notifications.notify(c.getDonation().getDonor(), "bulusma_hatirlatma", metin, "/bagislarim");
             c.getMeeting().setRemindedAt(simdi);
@@ -72,7 +73,7 @@ public class ReminderService {
 
         for (BookRequest r : requests.findYaklasanBulusmalar(RequestStatus.ARRANGED, simdi, esik)) {
             String metin = "\"" + r.getBook().getTitle() + "\" buluşman yaklaşıyor: "
-                    + meetings.summary(r.getMeeting());
+                    + ozet(r.getMeeting());
             notifications.notify(r.getStudent(), "bulusma_hatirlatma", metin, "/isteklerim");
             if (r.getFulfilledBy() != null)
                 notifications.notify(r.getFulfilledBy(), "bulusma_hatirlatma", metin, "/karsiladiklarim");
@@ -82,7 +83,7 @@ public class ReminderService {
         }
 
         for (SwapOffer o : offers.findYaklasanBulusmalar(OfferStatus.ACCEPTED, simdi, esik)) {
-            String metin = "Takas buluşman yaklaşıyor: " + meetings.summary(o.getMeeting());
+            String metin = "Takas buluşman yaklaşıyor: " + ozet(o.getMeeting());
             notifications.notify(o.getFromUser(), "bulusma_hatirlatma", metin, "/takas/teklifler/" + o.getId());
             notifications.notify(o.getToUser(), "bulusma_hatirlatma", metin, "/takas/teklifler/" + o.getId());
             o.getMeeting().setRemindedAt(simdi);
@@ -91,5 +92,9 @@ public class ReminderService {
         }
 
         return n;
+    }
+
+    private String ozet(Meeting m) {
+        return meetings.summary(m) + (m.isConfirmed() ? "" : ". Buluşma henüz onaylanmadı.");
     }
 }

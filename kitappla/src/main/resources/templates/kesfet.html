@@ -12,14 +12,16 @@
       <h1 style="font-size:22px;font-weight:800;letter-spacing:-.5px;margin:0 0 16px">Bağışları keşfet</h1>
       <form id="filtre" class="card card-pad"
             th:action="@{/kesfet}" method="get"
-            hx-get="/kesfet/liste" hx-target="#grid" hx-trigger="change, search delay:300ms"
+            hx-get="/kesfet/liste" hx-target="#grid" hx-trigger="change from:#uygun, input delay:300ms from:#q"
             hx-indicator="#yukleniyor">
         <label class="label" for="q">Ara</label>
         <input class="input" type="search" id="q" name="q" th:value="${q}"
                placeholder="Kitap veya yazar" style="margin-bottom:18px"/>
 
         <label class="row gap-8" style="cursor:pointer; font-size:14px; font-weight:600">
-          <input type="checkbox" name="available" value="true" th:checked="${available}"/>
+          <input type="checkbox" id="uygun" name="available" value="true" th:checked="${available}"/>
+          <!--/* İşaretsiz kutu hiç gönderilmez ve sunucu varsayılanı (açık) uygulardı: kapalı hâli bu alan taşır. */-->
+          <input type="hidden" name="available" value="false"/>
           Yalnızca uygun olanlar
         </label>
 
@@ -51,7 +53,7 @@
               <div class="ct" th:text="${d.book.title}">Kitap</div>
               <div class="ca" th:text="${d.book.author}">Yazar</div>
             </div>
-            <img th:if="${d.book.hasCover()}" th:src="${d.book.coverUrl}" alt="" loading="lazy" decoding="async"
+            <img th:if="${d.book.hasCover()}" th:src="${d.book.kucukKapak}" alt="" loading="lazy" decoding="async"
                  style="height:190px;width:100%;object-fit:cover;border-radius:10px;margin-bottom:12px"/>
 
             <div style="font-size:15px;font-weight:800" th:text="${d.book.title}">Kitap adı</div>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${marka.ad} + ' — Engellediğin üyeler')}"></head>
+<body>
+<div th:replace="~{fragments :: appnav('')}"></div>
+
+<div class="container" style="padding-top:28px;padding-bottom:56px;max-width:680px">
+  <a class="btn btn-soft btn-sm" th:href="@{/profil}">← Hesap ayarları</a>
+  <h1 style="font-size:26px;font-weight:800;letter-spacing:-.6px;margin:20px 0 6px">Engellediğin üyeler</h1>
+  <p class="muted" style="font-weight:500;margin:0 0 22px">
+    Engellediğin üyeyle birbirinize yazamaz, birbirinizin ilanlarını listelerde göremezsiniz.
+    Süren bir alışverişiniz varsa iptal olmaz; istersen kendin iptal edebilirsin.
+  </p>
+
+  <div th:if="${basari}" class="alert alert-ok" role="status" th:text="${basari}">Tamam</div>
+  <div th:if="${hata}" class="alert alert-error" role="alert" th:text="${hata}">Hata</div>
+
+  <div th:if="${#lists.isEmpty(engeller)}" class="card card-pad" style="text-align:center;padding:40px 24px">
+    <div style="font-size:17px;font-weight:800;margin-bottom:6px">Kimseyi engellemedin</div>
+    <p class="muted" style="font-weight:500;margin:0">Bir üyeyi sohbetten ya da ilanının “Şikâyet et” sayfasından engelleyebilirsin.</p>
+  </div>
+
+  <div class="stack gap-10" th:unless="${#lists.isEmpty(engeller)}">
+    <div th:each="e : ${engeller}" class="card card-pad row gap-14">
+      <div class="avatar" th:text="${e.blocked.initials}">AD</div>
+      <div style="flex:1;font-size:15px;font-weight:800" th:text="${e.blocked.name}">Ad Soyad</div>
+      <form th:action="@{'/engellenenler/' + ${e.id} + '/kaldir'}" method="post" style="margin:0">
+        <button class="btn btn-soft btn-sm" type="submit" th:aria-label="${e.blocked.name} + ' için engeli kaldır'">Engeli kaldır</button>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

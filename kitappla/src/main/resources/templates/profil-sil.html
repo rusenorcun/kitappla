@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${marka.ad} + ' — Hesabı sil')}"></head>
+<body>
+<div th:replace="~{fragments :: appnav('')}"></div>
+
+<div class="container-narrow" style="max-width:560px;padding-top:32px;padding-bottom:56px">
+  <a class="btn btn-soft btn-sm" th:href="@{/profil}">← Hesap ayarları</a>
+  <h1 style="font-size:26px;font-weight:800;letter-spacing:-.6px;margin:20px 0 8px">Hesabını sil</h1>
+  <p class="muted" style="font-weight:500;margin:0 0 20px">Bu işlem geri alınamaz.</p>
+
+  <div th:if="${hata}" class="alert alert-error" role="alert" th:text="${hata}">Hata</div>
+
+  <div class="card card-pad" style="margin-bottom:18px;font-weight:500;line-height:1.6">
+    <ul style="margin:0;padding-left:20px">
+      <li>Adın, e-postan, telefonun, okul bilgilerin ve bildirimlerin silinir.</li>
+      <li>Sohbetlerdeki mesajlarının metni kaldırılır.</li>
+      <li>Açık ilanların kapanır. Süren alışverişlerin iptal edilir ve karşı tarafa haber verilir.</li>
+      <li>Tamamlanan alışverişler karşı tarafın geçmişinde “Silinmiş üye” adıyla kalır.</li>
+      <li>Hakkında incelenen bir şikâyet varsa ilgili yazışma inceleme bitince silinir.</li>
+    </ul>
+    <p style="margin:14px 0 0">Kitabını teslim etmek üzereysen önce teslimi tamamla.</p>
+  </div>
+
+  <div th:if="${user.admin}" class="alert alert-error">Yönetici hesabı buradan silinemez; önce yönetici yetkisi kaldırılmalı.</div>
+  <form th:unless="${user.admin}" th:action="@{/profil/sil}" method="post" class="card card-pad">
+    <div class="field">
+      <label class="label" for="password">Onaylamak için şifreni yaz</label>
+      <input class="input" type="password" id="password" name="password" required autocomplete="current-password"/>
+    </div>
+    <div class="row gap-8" style="flex-wrap:wrap">
+      <button class="btn btn-primary" type="submit">Hesabımı kalıcı olarak sil</button>
+      <a class="btn btn-soft" th:href="@{/profil}">Vazgeç</a>
+    </div>
+  </form>
+</div>
+</body>
+</html>

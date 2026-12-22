@@ -132,7 +132,7 @@ class AuthApiTest {
 
     @Test
     void register_duplicate_email_returns_409() throws Exception {
-        RegisterBody body = new RegisterBody("Aynı Üye", testUser.getEmail(), "secret123", null, null, null, null);
+        RegisterBody body = new RegisterBody("Aynı Üye", testUser.getEmail(), "secret123", null, null, null, null, true);
 
         mvc.perform(post("/api/v1/auth/register")
                         .with(csrf())
@@ -154,7 +154,7 @@ class AuthApiTest {
     @Test
     void register_success_creates_user_and_logs_in() throws Exception {
         String email = "new-" + UUID.randomUUID() + "@test.local";
-        RegisterBody body = new RegisterBody("Yeni Üye", email, "secret123", "ATATURK_UNIVERSITESI", null, "5551112233", null);
+        RegisterBody body = new RegisterBody("Yeni Üye", email, "secret123", "ATATURK_UNIVERSITESI", null, "5551112233", null, true);
 
         MvcResult csrfResult = mvc.perform(get("/api/v1/auth/csrf"))
                 .andExpect(status().isOk())

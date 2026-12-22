@@ -24,11 +24,14 @@ public class ProfileApiController {
     private final QuotaService quotaService;
     private final Features features;
     private final DocumentService documentService;
+    private final app.kitappla.service.HesapSilmeService hesapSilme;
 
     public ProfileApiController(UserService userService,
                                 QuotaService quotaService,
                                 Features features,
-                                DocumentService documentService) {
+                                DocumentService documentService,
+                                app.kitappla.service.HesapSilmeService hesapSilme) {
+        this.hesapSilme = hesapSilme;
         this.userService = userService;
         this.quotaService = quotaService;
         this.features = features;
@@ -66,6 +69,15 @@ public class ProfileApiController {
     public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeBody body) {
         User user = CurrentUser.require();
         userService.changePassword(user, body.currentPassword(), body.newPassword(), body.confirmPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    public record AccountDeletionBody(@jakarta.validation.constraints.NotBlank(message = "Şifreni yazmalısın.") String password) {}
+
+    /** Hesabı kalıcı olarak siler; tüm oturumlar kapanır. */
+    @PostMapping("/me/deletion")
+    public ResponseEntity<Void> deleteAccount(@Valid @RequestBody AccountDeletionBody body) {
+        hesapSilme.kendiHesabiniSil(CurrentUser.require(), body.password());
         return ResponseEntity.noContent().build();
     }
 

@@ -146,7 +146,7 @@ class SwapPagesTest {
         mvc.perform(get("/takas/takaslarim").with(user(as(veli))))
                 .andExpect(content().string(not(containsString("Gizli Cadde 5"))))
                 .andExpect(content().string(not(containsString("Kargoya verdim"))))
-                .andExpect(content().string(containsString("Buluşma ayarla")));
+                .andExpect(content().string(containsString("Buluşma öner")));
         mvc.perform(get("/takas/takaslarim").with(user(as(ali))))
                 .andExpect(content().string(not(containsString("Saklı Sokak 9"))));
     }

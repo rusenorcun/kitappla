@@ -90,6 +90,9 @@ class AdminServiceTest {
         assertThat(saved.isStudent()).isTrue();
         assertThat(notifications.latest(saved))
                 .anyMatch(n -> n.getMessage().contains("onaylandı"));
+        assertThat(saved.getDocumentPath()).isNull();
+        assertThat(saved.getDocumentNo()).isNotNull();   // aynı belge başka hesapta kullanılamasın
+        assertThat(Files.exists(Path.of(uploadDir, "documents", u.getDocumentPath()))).isFalse();
     }
 
     @Test
@@ -144,10 +147,10 @@ class AdminServiceTest {
         User yonetici = mkAdmin("blok-admin");
         User u = mk("blok");
 
-        admin.setBlocked(yonetici, u.getId(), true);
+        admin.setBlocked(yonetici, u.getId(), true, "Kural ihlali");
         assertThat(users.findById(u.getId()).orElseThrow().isBlocked()).isTrue();
 
-        admin.setBlocked(yonetici, u.getId(), false);
+        admin.setBlocked(yonetici, u.getId(), false, null);
         assertThat(users.findById(u.getId()).orElseThrow().isBlocked()).isFalse();
         assertThat(notifications.latest(u)).hasSize(2);
     }
@@ -155,7 +158,7 @@ class AdminServiceTest {
     @Test
     void yoneticiKendiniAskiyaAlamaz() {
         User yonetici = mkAdmin("kendi");
-        assertThatThrownBy(() -> admin.setBlocked(yonetici, yonetici.getId(), true))
+        assertThatThrownBy(() -> admin.setBlocked(yonetici, yonetici.getId(), true, "Kural ihlali"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Kendini");
     }
@@ -165,7 +168,7 @@ class AdminServiceTest {
         User yonetici = mkAdmin("a1");
         User digerYonetici = mkAdmin("a2");
 
-        assertThatThrownBy(() -> admin.setBlocked(yonetici, digerYonetici.getId(), true))
+        assertThatThrownBy(() -> admin.setBlocked(yonetici, digerYonetici.getId(), true, "Kural ihlali"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Yöneticiler askıya alınamaz");
     }
@@ -186,7 +189,7 @@ class AdminServiceTest {
     void askidakiUyeyeYetkiVerilemez() {
         User yonetici = mkAdmin("y");
         User u = mk("askida");
-        admin.setBlocked(yonetici, u.getId(), true);
+        admin.setBlocked(yonetici, u.getId(), true, "Kural ihlali");
 
         assertThatThrownBy(() -> admin.setAdmin(yonetici, u.getId(), true))
                 .isInstanceOf(IllegalStateException.class)
@@ -219,35 +222,19 @@ class AdminServiceTest {
     }
 
     @Test
-    void istekKarsilayanUyeSilinemez() {
-        User yonetici = mkAdmin("silen-karsilayan");
-        User karsilayan = mk("karsilayan");
-        User isteyen = mk("isteyen");
-
-        BookRequest req = new BookRequest();
-        req.setStudent(isteyen);
-        req.setBook(book("Test Kitap"));
-        req.setStatus(RequestStatus.FULFILLED);
-        req.setFulfilledBy(karsilayan);
-        req.setFulfilledAt(java.time.Instant.now());
-        requests.save(req);
-
-        assertThatThrownBy(() -> admin.deleteUser(yonetici, karsilayan.getId()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("askıya al");
-        assertThat(users.findById(karsilayan.getId())).isPresent();
-    }
-
-    @Test
-    void kaydiOlanUyeSilinemez() {
+    void kaydiOlanUyeAnonimlesirVeListedenDuser() {
         User yonetici = mkAdmin("silen2");
         User u = mk("bagisci");
-        donation(u, "Silinemez Kitap");
+        Donation d = donation(u, "Silinen Bağışçı Kitabı");
 
-        assertThatThrownBy(() -> admin.deleteUser(yonetici, u.getId()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("askıya al");
-        assertThat(users.findById(u.getId())).isPresent();
+        admin.deleteUser(yonetici, u.getId());
+
+        User kalan = users.findById(u.getId()).orElseThrow();
+        assertThat(kalan.isDeleted()).isTrue();
+        assertThat(donations.findById(d.getId()).orElseThrow().getStatus()).isEqualTo(DonationStatus.CLOSED);
+        assertThat(admin.searchUsers(null)).extracting(User::getId).doesNotContain(u.getId());
+        assertThatThrownBy(() -> admin.setBlocked(yonetici, u.getId(), false, null))
+                .hasMessageContaining("silinmiş");
     }
 
     @Test
@@ -330,7 +317,7 @@ class AdminServiceTest {
     }
 
     @Test
-    void acikTeklifiOlanTakasIlaniKaldirilamaz() {
+    void bekleyenTeklifTakasIlaniniYonetimdenKorumaz() {
         User owner = mk("teklifli");
         User other = mk("teklif-veren");
 
@@ -351,11 +338,11 @@ class AdminServiceTest {
         o.setTargetSwapBook(hedef);
         swapOffers.save(o);
 
-        assertThatThrownBy(() -> admin.removeSwapBook(hedef.getId(), null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("açık teklif");
-        assertThat(swapBooks.findById(hedef.getId()).orElseThrow().getStatus())
-                .isEqualTo(SwapBookStatus.OPEN);
+        admin.removeSwapBook(hedef.getId(), null);
+
+        assertThat(swapBooks.findById(hedef.getId()).orElseThrow().isRemovedByAdmin()).isTrue();
+        assertThat(swapOffers.findById(o.getId()).orElseThrow().getStatus()).isEqualTo(OfferStatus.REJECTED);
+        assertThat(swapBooks.findById(teklifEdilen.getId()).orElseThrow().getStatus()).isEqualTo(SwapBookStatus.OPEN);
     }
 
     @Test

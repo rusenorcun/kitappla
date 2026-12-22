@@ -23,9 +23,12 @@ import java.util.List;
 public class MessageApiController {
 
     private final MessageService messageService;
+    private final app.kitappla.service.EngelService engeller;
     private final app.kitappla.config.Marka marka;
 
-    public MessageApiController(MessageService messageService, app.kitappla.config.Marka marka) {
+    public MessageApiController(MessageService messageService, app.kitappla.config.Marka marka,
+                                app.kitappla.service.EngelService engeller) {
+        this.engeller = engeller;
         this.messageService = messageService;
         this.marka = marka;
     }
@@ -36,8 +39,11 @@ public class MessageApiController {
 
         List<Conversation> list = messageService.mine(me);
         Map<Long, Long> okunmamis = messageService.unreadCounts(list, me);
+        Map<Long, Long> engellerim = engeller.engellediklerim(me).stream()
+                .collect(java.util.stream.Collectors.toMap(e -> e.getBlocked().getId(), app.kitappla.domain.UserBlock::getId));
         List<ConversationDto> dtos = list.stream()
                 .map(c -> ApiDtoMapper.toConversationDto(c, me, okunmamis.get(c.getId()),
+                        c.isYonetimSohbeti() ? null : engellerim.get(c.other(me).getId()),
                         marka.destekAdi(), marka.destekKisaltma()))
                 .toList();
 
@@ -51,7 +57,8 @@ public class MessageApiController {
         ConversationKind k = ConversationKind.valueOf(kind.trim().toUpperCase(java.util.Locale.ROOT));
         Conversation c = messageService.open(k, refId, me);
         long unread = messageService.unread(c, me);
-        return ResponseEntity.ok(ApiDtoMapper.toConversationDto(c, me, unread, marka.destekAdi(), marka.destekKisaltma()));
+        return ResponseEntity.ok(ApiDtoMapper.toConversationDto(c, me, unread,
+                engeller.engelim(me, c).map(app.kitappla.domain.UserBlock::getId).orElse(null), marka.destekAdi(), marka.destekKisaltma()));
     }
 
     @GetMapping("/{id}/messages")

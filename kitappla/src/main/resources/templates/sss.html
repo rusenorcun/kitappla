@@ -20,7 +20,7 @@
   </details>
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Kimler katılabilir?</summary>
-    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Herkes üye olabilir; bağış yapabilir, takas edebilir ve kitap alabilir. Öğrenciler okul e-postasını doğrulayarak öncelik ve daha yüksek kota kazanır.</p>
+    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">18 yaşını doldurmuş herkes üye olabilir; bağış yapabilir, takas edebilir ve kitap alabilir. Öğrenciler okul e-postasını doğrulayarak öncelik ve daha yüksek kota kazanır.</p>
   </details>
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Kaç kitap alabilirim? (Kota)</summary>
@@ -32,7 +32,7 @@
   </details>
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Kitabı nerede teslim alacağım?</summary>
-    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Kampüs içindeki teslim noktalarından birinde. Eşleştikten sonra bağışçı bir nokta önerir; ikiniz de yeri ve saati değiştirebilirsiniz. Listede olmayan bir yerde buluşmak isterseniz onu da yazabilirsiniz. Buluşma kaydedildiğinde karşı tarafa bildirim gider ve buluşmadan önce ikinize de hatırlatma gelir.</p>
+    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Kampüs içindeki teslim noktalarından birinde. Eşleştikten sonra biriniz yer ve saat önerir, diğeriniz onaylayınca buluşma kesinleşir. Onaylanmış bir buluşmayı değiştirmek için karşı tarafa istek gönderirsin; o kabul edene kadar eski yer ve saat geçerli kalır. Listede olmayan bir yerde buluşmak isterseniz onu da yazabilirsiniz. Her öneri ve değişiklik isteği karşı tarafa bildirim olarak düşer, buluşmadan önce ikinize de hatırlatma gelir.</p>
   </details>
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Takas nasıl çalışır?</summary>
@@ -40,7 +40,7 @@
   </details>
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Karşı taraf buluşmaya gelmezse ne olur?</summary>
-    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Buluşma sayfasından <em>gelmedi</em> olarak işaretleyebilirsin. Bu, karşı tarafın hesabında sayılır ve yönetim tekrar edenleri görür. Kitap yeniden dolaşıma girer, senin kotan boşa harcanmış olmaz.</p>
+    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">İkinizin de onayladığı buluşmanın saati geçtiyse karşı tarafı <em>gelmedi</em> olarak işaretleyebilirsin. Bu, karşı tarafın hesabında sayılır ve yönetim tekrar edenleri görür. Kitap yeniden dolaşıma girer, senin kotan boşa harcanmış olmaz. Önerini hiç yanıtlamadıysa, saat geçtikten ve önerinin üzerinden 24 saat dolduktan sonra kaydı kapatabilirsin; bu durumda kimse cezalandırılmaz.</p>
   </details>
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Bir sorunu nasıl bildiririm, moderatöre nasıl ulaşırım?</summary>
@@ -49,6 +49,14 @@
   <details class="card card-pad">
     <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Kişisel bilgilerim paylaşılıyor mu?</summary>
     <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Telefon numaran isteğe bağlıdır; diğer üyelere gösterilmez, yalnızca şikâyet veya uyuşmazlık durumlarında moderatörlerin sana ulaşabilmesi için kullanılır. Eşleşmelerde karşı taraf yalnızca adını görür. Teslimler kampüs içinde yüz yüze ve elden yapıldığı için fiziki ev adresi talep edilmez; paylaşılan tek şey kararlaştırdığınız buluşma noktası ve saattir — o da sadece eşleştiğin kişiyle.</p>
+  </details>
+  <details class="card card-pad">
+    <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Bir üyeyi nasıl engellerim?</summary>
+    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Sohbetten ya da şikâyet sayfasından <em>Üyeyi engelle</em>'yi seç. Birbirinize yazamaz, birbirinizin ilanlarını göremezsiniz; karşı tarafa haber verilmez. Süren alışveriş kendiliğinden iptal olmaz. Engeli Hesap ayarları'ndan kaldırabilirsin.</p>
+  </details>
+  <details class="card card-pad">
+    <summary style="font-size:18px;font-weight:800;cursor:pointer;list-style:none">Hesabımı nasıl silerim?</summary>
+    <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:14px 0 0">Hesap ayarları'nın altındaki <em>Hesabımı sil</em> ile, şifreni yazarak hemen silebilirsin. Nelerin silindiğini <a th:href="@{/hesap-silme}" style="font-weight:700">hesap silme sayfasında</a> okuyabilirsin.</p>
   </details>
 </div>
 

@@ -30,7 +30,7 @@
       <div class="duo">
         <div class="field">
           <label class="label" for="title">Kitap adı</label>
-          <input class="input" id="title" name="title" th:value="${form?.title}" placeholder="Örn. Simyacı"/>
+          <input class="input" id="title" name="title" maxlength="255" th:value="${form?.title}" placeholder="Örn. Simyacı"/>
         </div>
         <div class="field">
           <label class="label" for="author">Yazar</label>

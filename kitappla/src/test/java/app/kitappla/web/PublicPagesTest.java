@@ -54,7 +54,7 @@ class PublicPagesTest {
 
         mvc.perform(get("/gizlilik"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("BCrypt")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("geri çevrilemeyen özetini")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("yalnızca yönetici")));
 
         mvc.perform(get("/iletisim"))

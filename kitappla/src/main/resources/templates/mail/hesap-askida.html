@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body th:replace="~{mail/duzen :: govde('Hesabın askıya alındı', ~{::icerik})}">
+<div th:fragment="icerik" th:remove="tag">
+  <p style="margin:0 0 14px;">Merhaba <span th:text="${ad}">Ayşe</span>,</p>
+  <p style="margin:0 0 8px;">Hesabın yönetim tarafından askıya alındı. Gerekçe:</p>
+  <p style="margin:0 0 18px;padding:12px 14px;background:#F3EAD3;border-radius:10px;" th:text="${gerekce}">Gerekçe</p>
+  <p style="margin:0 0 14px;">
+    Askı süresince giriş yapamazsın. Süren talep, istek ve takasların iptal edildi; ilanların listelerde görünmez.
+  </p>
+  <p style="margin:0;color:#8C7B6B;font-size:13px;">
+    İtiraz etmek ya da hesabının silinmesini istemek için
+    <a th:href="@{${marka.siteAdresi()} + '/iletisim'}" style="color:#C65D47;">iletişim sayfasından</a> bize yazabilirsin.
+  </p>
+</div>
+</body>
+</html>

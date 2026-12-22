@@ -15,13 +15,12 @@
 <div class="container-narrow" style="padding-bottom:56px; display:flex; flex-direction:column; gap:16px;">
 
   <div class="card card-pad">
-    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">Bu kurulumun yöneticisi</h2>
+    <h2 style="font-size:19px;font-weight:800;margin:0 0 10px">E-posta</h2>
     <p class="muted" style="font-size:15px;font-weight:500;line-height:1.7;margin:0 0 12px">
-      [[${marka.ad}]] kendi sunucunda çalıştırılan bir projedir. Bu kurulumla ilgili her konuda
-      yöneticisine yazabilirsin:
+      [[${marka.ad}]] ile ilgili her konuda yazabilirsin:
     </p>
     <a class="btn btn-primary" th:href="'mailto:' + ${iletisimEposta}" th:text="${iletisimEposta}">
-      destek@ornek.org</a>
+      info@kitappla.com</a>
   </div>
 
   <div class="card card-pad">
@@ -31,7 +30,7 @@
       <li>Öğrenci belgen beklediğinden uzun süredir incelemedeyse</li>
       <li>Hesabın askıya alındıysa ve itiraz etmek istiyorsan</li>
       <li>Şifreni unuttuysan ve <a th:href="@{/sifremi-unuttum}">şifre sıfırlama bağlantısı</a> e-postana ulaşmıyorsa</li>
-      <li>Hesabının ve verilerinin silinmesini istiyorsan</li>
+      <li>Hesabını <a th:href="@{/hesap-silme}">kendin silemiyorsan</a> (örneğin giriş yapamıyorsan)</li>
     </ul>
   </div>
 

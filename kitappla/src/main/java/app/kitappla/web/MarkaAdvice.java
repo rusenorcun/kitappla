@@ -13,14 +13,22 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class MarkaAdvice {
 
     private final Marka marka;
+    private final app.kitappla.config.Yasal yasal;
 
-    public MarkaAdvice(Marka marka) {
+    public MarkaAdvice(Marka marka, app.kitappla.config.Yasal yasal) {
+        this.yasal = yasal;
         this.marka = marka;
     }
 
     @ModelAttribute("marka")
     public Marka marka() {
         return marka;
+    }
+
+    /** Politika sayfalarındaki kuruluma özgü bilgiler. */
+    @ModelAttribute("yasal")
+    public app.kitappla.config.Yasal yasal() {
+        return yasal;
     }
 
     /** Sayfa yönetim alan adında mı sunuluyor? Menü buna göre üye bağlantılarını gizler. */

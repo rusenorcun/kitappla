@@ -37,5 +37,11 @@ class KapakSunumTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control",
                         allOf(containsString("max-age=31536000"), containsString("public"), containsString("immutable"))));
+
+        mvc.perform(get(adres.replace("/covers/", "/covers/kucuk/")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", containsString("immutable")));
+        mvc.perform(get("/uploads/covers/kucuk/olmayan.jpg")).andExpect(status().isNotFound());
     }
 }

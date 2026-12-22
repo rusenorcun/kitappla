@@ -44,7 +44,7 @@ public class RequestController {
     @GetMapping("/istekler")
     public String istekler(@RequestParam(required = false) String q,
                            @RequestParam(defaultValue = "0") int sayfa, Model model) {
-        model.addAttribute("requests", requestService.openRequests(q, ListeSayfasi.of(sayfa)));
+        model.addAttribute("requests", requestService.openRequests(q, CurrentUser.get(), ListeSayfasi.of(sayfa)));
         model.addAttribute("q", q);
         model.addAttribute("me", CurrentUser.get());
         return "istekler";

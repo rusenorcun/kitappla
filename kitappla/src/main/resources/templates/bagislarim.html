@@ -24,7 +24,7 @@
       <div class="row gap-16" style="align-items:flex-start">
         <div th:if="${!d.book.hasCover()}" class="cover"
              th:style="'width:54px;height:76px;flex-shrink:0;padding:0;background:' + ${d.book.coverColor}"></div>
-        <img th:if="${d.book.hasCover()}" th:src="${d.book.coverUrl}" alt="" loading="lazy" decoding="async"
+        <img th:if="${d.book.hasCover()}" th:src="${d.book.kucukKapak}" alt="" loading="lazy" decoding="async"
              style="width:54px;height:76px;object-fit:cover;border-radius:7px;flex-shrink:0"/>
 
         <div style="flex:1">
@@ -84,7 +84,7 @@
                          : (${c.status.name() == 'NO_SHOW'} ? 'Gelinmedi'
                          : (${c.status.name() == 'CANCELLED'} ? 'İptal edildi'
                          : (${c.status.name() == 'SHIPPED'} ? 'Kargoda'
-                         : (${c.status.name() == 'ARRANGED'} ? 'Buluşma ayarlandı'
+                         : (${c.status.name() == 'ARRANGED'} ? (${c.meeting.confirmed} ? 'Buluşma ayarlandı' : 'Buluşma önerildi')
                          : (${features.shipping} ? 'Kargo bekleniyor' : 'Buluşma bekleniyor')))))">Durum</span>
             <form th:if="${features.shipping and c.status.name() == 'MATCHED'}"
                   th:action="@{'/teslimat/' + ${c.id} + '/kargola'}" method="post">

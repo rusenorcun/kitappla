@@ -47,6 +47,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
            join fetch d.book
            join fetch d.donor
            left join fetch c.meeting.point
+           left join fetch c.meeting.changePoint
            where c.student = :student
            order by c.createdAt desc
            """)
@@ -59,10 +60,16 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
            join fetch d.donor
            join fetch c.student
            left join fetch c.meeting.point
+           left join fetch c.meeting.changePoint
            where c.id = :id
            """)
     Optional<Claim> findByIdWithDetails(@Param("id") Long id);
 
+    /**
+     * Satırı kilitleyip güncel hâlini okur. Sorguda bilerek {@code left join fetch} yoktur: PostgreSQL dış birleşimli
+     * sorguyu kilitleyemediği için Hibernate önce kilitsiz okuyup sonra ayrıca kilitliyor, kilidi beklerken
+     * değişen durum da eski hâliyle görünüyordu. İsteğe bağlı ilişkiler işlem içinde gerektiğinde yüklenir.
+     */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("""
            select c from Claim c
@@ -70,7 +77,6 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
            join fetch d.book
            join fetch d.donor
            join fetch c.student
-           left join fetch c.meeting.point
            where c.id = :id
            """)
     Optional<Claim> findByIdWithDetailsForUpdate(@Param("id") Long id);
@@ -79,6 +85,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
            select c from Claim c
            join fetch c.student
            left join fetch c.meeting.point
+           left join fetch c.meeting.changePoint
            where c.donation = :donation
            order by c.createdAt
            """)
@@ -90,6 +97,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
            join fetch c.donation
            join fetch c.student
            left join fetch c.meeting.point
+           left join fetch c.meeting.changePoint
            where c.donation in :donations
            order by c.createdAt
            """)
@@ -103,6 +111,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
            join fetch d.donor
            join fetch c.student
            left join fetch c.meeting.point
+           left join fetch c.meeting.changePoint
            where c.status = :status
              and c.meeting.arrangedAt is not null
              and c.meeting.remindedAt is null

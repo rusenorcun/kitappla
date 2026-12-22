@@ -3,9 +3,6 @@ package app.kitappla.service;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
-import java.awt.image.BufferedImage;
-import java.awt.RenderingHints;
-import java.awt.Graphics2D;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,6 +44,9 @@ public class CoverService {
      * gösterir; 600 px yüksek yoğunluklu ekranlar için yeterli pay bırakır.
      */
     static final int EN_GENIS_PIKSEL = 600;
+
+    /** Küçük boyun en uzun kenarı: 220 px'lik liste kartı için yüksek yoğunluklu ekranda da yeterli. */
+    static final int KUCUK_KENAR = 480;
     private static final int TIMEOUT_MS = 8000;
 
     /**
@@ -96,8 +96,7 @@ public class CoverService {
         Path hedef = null;
         try {
             Files.createDirectories(dir);
-            String name = UUID.randomUUID() + UZANTI.get(type);
-            hedef = dir.resolve(name).toAbsolutePath();
+            hedef = dir.resolve(UUID.randomUUID() + UZANTI.get(type)).toAbsolutePath();
             file.transferTo(hedef);
             if (!gercektenGorsel(hedef)) {
                 Files.deleteIfExists(hedef);
@@ -107,8 +106,7 @@ public class CoverService {
                 Files.deleteIfExists(hedef);
                 throw new IllegalArgumentException("Kapak görselinin çözünürlüğü çok yüksek.");
             }
-            kucult(dir.resolve(name));
-            return "/uploads/covers/" + name;
+            return "/uploads/covers/" + sadelestir(hedef);
         } catch (IOException e) {
             if (hedef != null) {
                 try { Files.deleteIfExists(hedef); } catch (IOException ignored) {}
@@ -153,6 +151,9 @@ public class CoverService {
      */
     private static final java.util.regex.Pattern YEREL_KAPAK =
             java.util.regex.Pattern.compile("^/uploads/covers/[A-Za-z0-9-]{1,64}\\.(jpg|png|webp|gif)$");
+
+    private static final java.util.regex.Pattern KAPAK_ADI =
+            java.util.regex.Pattern.compile("[A-Za-z0-9-]{1,64}\\.(jpg|png|webp|gif)");
 
     public String saveFromUrl(String url) {
         if (url == null || url.isBlank()) return null;
@@ -224,8 +225,7 @@ public class CoverService {
                     Files.deleteIfExists(hedef);
                     return url;
                 }
-                kucult(hedef);
-                return "/uploads/covers/" + name;
+                return "/uploads/covers/" + sadelestir(hedef);
             }
             return url;
         } catch (Exception e) {
@@ -258,30 +258,44 @@ public class CoverService {
     }
 
     /**
-     * {@link #EN_GENIS_PIKSEL}'den geniş JPEG ve PNG kapakları yerinde küçültür (en-boy oranı korunur).
-     * Telefon fotoğrafı gibi 3 MB'lık bir kapak ~60 KB'a iner; ev internetinin yükleme hızı sınırlı
-     * olduğu için liste sayfalarında belirleyici. Okunamayan dosyalar ile WEBP/GIF olduğu gibi bırakılır.
+     * Kapağı en fazla {@link #EN_GENIS_PIKSEL} genişliğinde JPEG'e çevirir ve küçük boyunu hazırlar.
+     * Çözülemeyen dosya olduğu gibi bırakılır.
+     *
+     * @return dosyanın son adı (PNG/WEBP/GIF kapaklar {@code .jpg} olur)
      */
-    static void kucult(Path dosya) {
-        String ad = dosya.getFileName().toString();
-        String bicim = ad.endsWith(".jpg") ? "jpg" : ad.endsWith(".png") ? "png" : null;
-        if (bicim == null) return;
+    private String sadelestir(Path dosya) {
+        String eski = dosya.getFileName().toString();
+        String ad = eski.substring(0, eski.lastIndexOf('.')) + ".jpg";
         try {
-            BufferedImage kaynak = ImageIO.read(dosya.toFile());
-            if (kaynak == null || kaynak.getWidth() <= EN_GENIS_PIKSEL) return;
-
-            int yukseklik = Math.max(1, Math.round(kaynak.getHeight() * (float) EN_GENIS_PIKSEL / kaynak.getWidth()));
-            int tur = bicim.equals("png") ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
-            BufferedImage kucuk = new BufferedImage(EN_GENIS_PIKSEL, yukseklik, tur);
-            Graphics2D g = kucuk.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.drawImage(kaynak, 0, 0, EN_GENIS_PIKSEL, yukseklik, null);
-            g.dispose();
-            ImageIO.write(kucuk, bicim, dosya.toFile());
-        } catch (IOException | RuntimeException e) {
+            if (!KapakGorseli.jpegYaz(dosya, dosya.resolveSibling(ad), EN_GENIS_PIKSEL, EN_FAZLA_KENAR)) return eski;
+            if (!ad.equals(eski)) Files.deleteIfExists(dosya);
+        } catch (IOException e) {
             log.debug("Kapak küçültülemedi, olduğu gibi bırakıldı: {}", dosya, e);
+            return eski;
         }
+        kucukBoy(ad);
+        return ad;
+    }
+
+    /**
+     * Listelerde gösterilen küçük kapak ({@code /uploads/covers/kucuk/<ad>}). Yoksa asıl kapaktan bir kez üretilir;
+     * böylece bu özellikten önce yüklenmiş kapaklar da ilk istekte küçük boya kavuşur.
+     *
+     * @return sunulacak dosya; küçük boy üretilemiyorsa asıl kapak, kapak hiç yoksa {@code null}
+     */
+    public Path kucukBoy(String ad) {
+        if (!KAPAK_ADI.matcher(ad).matches()) return null;
+        Path kucuk = dir.resolve("kucuk").resolve(ad);
+        if (Files.isRegularFile(kucuk)) return kucuk;
+        Path asil = dir.resolve(ad);
+        if (!Files.isRegularFile(asil)) return null;
+        try {
+            Files.createDirectories(kucuk.getParent());
+            if (boyutUygun(asil) && KapakGorseli.jpegYaz(asil, kucuk, KUCUK_KENAR, KUCUK_KENAR)) return kucuk;
+        } catch (IOException e) {
+            log.debug("Küçük kapak üretilemedi: {}", ad, e);
+        }
+        return asil;
     }
 
     /** Boyut sınırını aşan gövdeyi okumayı bırakır; kötü niyetli/dev dosyaya karşı. */

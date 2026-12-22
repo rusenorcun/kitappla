@@ -44,20 +44,33 @@ public class RequestApiController {
     }
 
     /** İstekleri DTO'ya çevirir; sohbet kimlikleri istek başına değil, tek sorguda okunur. */
-    private List<RequestDto> toDtos(List<BookRequest> list) {
+    private List<RequestDto> toDtos(List<BookRequest> list, User me) {
         Map<Long, Long> sohbetler = messageService.conversationIds(ConversationKind.REQUEST,
                 list.stream().map(BookRequest::getId).toList());
-        return list.stream().map(r -> ApiDtoMapper.toRequestDto(r, sohbetler.get(r.getId()))).toList();
+        return list.stream().map(r -> ApiDtoMapper.toRequestDto(r, me, sohbetler.get(r.getId()))).toList();
+    }
+
+    /** Herkese açık liste: karşılayanın kimliği ve sohbet numarası yalnızca kaydın taraflarına gider. */
+    private List<RequestDto> toPublicDtos(List<BookRequest> list, User me) {
+        List<RequestDto> dtos = toDtos(list, me);
+        return java.util.stream.IntStream.range(0, list.size()).mapToObj(i -> {
+            BookRequest r = list.get(i);
+            boolean taraf = me != null && (me.getId().equals(r.getStudent().getId())
+                    || r.getFulfilledBy() != null && me.getId().equals(r.getFulfilledBy().getId()));
+            RequestDto d = dtos.get(i);
+            return taraf ? d : new RequestDto(d.id(), d.book(), d.requesterName(), d.requesterInitials(), d.description(),
+                    d.source(), d.status(), null, null, d.meeting(), null, d.createdAt(), d.thanked());
+        }).toList();
     }
 
     @GetMapping("/requests/open")
     public ResponseEntity<List<RequestDto>> openRequests(@RequestParam(required = false) String q,
                                                          @RequestParam(required = false) Integer page,
                                                          @RequestParam(required = false, defaultValue = "24") int size) {
-        Page<BookRequest> sayfa = requestService.openRequests(q, Sayfalama.of(page, size));
+        Page<BookRequest> sayfa = requestService.openRequests(q, CurrentUser.get(), Sayfalama.of(page, size));
         return ResponseEntity.ok()
                 .header(Sayfalama.TOPLAM_BASLIGI, String.valueOf(sayfa.getTotalElements()))
-                .body(toDtos(sayfa.getContent()));
+                .body(toPublicDtos(sayfa.getContent(), CurrentUser.get()));
     }
 
     @GetMapping("/my/requests")
@@ -65,7 +78,7 @@ public class RequestApiController {
         User me = CurrentUser.require();
 
         List<BookRequest> list = requestService.myRequests(me);
-        List<RequestDto> dtos = toDtos(list);
+        List<RequestDto> dtos = toDtos(list, me);
         return ResponseEntity.ok(dtos);
     }
 
@@ -74,7 +87,7 @@ public class RequestApiController {
         User me = CurrentUser.require();
 
         List<BookRequest> list = requestService.fulfilledByMe(me);
-        List<RequestDto> dtos = toDtos(list);
+        List<RequestDto> dtos = toDtos(list, me);
         return ResponseEntity.ok(dtos);
     }
 
@@ -87,7 +100,7 @@ public class RequestApiController {
                 body.author(),
                 body.purchaseLink(),
                 body.coverUrl(),
-                body.description(),
+                null,   // açıklama yalnızca bu ilana aittir, kitabın ortak kaydına yazılmaz
                 me.getId()
         );
 
@@ -128,6 +141,19 @@ public class RequestApiController {
         Instant at = Instant.parse(body.at());
         MeetingRequest req = new MeetingRequest(body.pointId(), body.note(), at);
         requestService.arrange(id, me, req);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/requests/{id}/meeting/confirm")
+    public ResponseEntity<Void> confirmMeeting(@PathVariable Long id, @Valid @RequestBody MeetingDecisionBody body) {
+        requestService.confirmMeeting(id, CurrentUser.require(), body.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Bekleyen değişiklik isteğini reddeder; isteği gönderen çağırırsa geri çeker. */
+    @PostMapping("/requests/{id}/meeting/dismiss-change")
+    public ResponseEntity<Void> dismissMeetingChange(@PathVariable Long id, @Valid @RequestBody MeetingDecisionBody body) {
+        requestService.dismissMeetingChange(id, CurrentUser.require(), body.token());
         return ResponseEntity.noContent().build();
     }
 

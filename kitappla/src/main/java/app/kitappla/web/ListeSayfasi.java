@@ -7,10 +7,13 @@ final class ListeSayfasi {
 
     static final int BOYUT = 24;
 
+    /** Adres çubuğundan gelen dev sayfa numarası veritabanında taşma hatası (500) vermesin. */
+    static final int EN_COK_SAYFA = 100_000;
+
     private ListeSayfasi() {
     }
 
     static PageRequest of(int sayfa) {
-        return PageRequest.of(Math.max(sayfa, 0), BOYUT);
+        return PageRequest.of(Math.clamp(sayfa, 0, EN_COK_SAYFA), BOYUT);
     }
 }

@@ -40,7 +40,7 @@ public class HomeController {
                 "donations", donations.count(),
                 "delivered", delivered,
                 "swaps", offers.countByStatus(OfferStatus.COMPLETED),
-                "members", users.countByEmailVerifiedTrue()
+                "members", users.countByEmailVerifiedTrueAndDeletedAtIsNull()
         ));
         return "index";
     }
@@ -58,6 +58,22 @@ public class HomeController {
     @GetMapping("/gizlilik")
     public String privacy() {
         return "gizlilik";
+    }
+
+    @GetMapping("/aydinlatma")
+    public String aydinlatma() {
+        return "aydinlatma";
+    }
+
+    @GetMapping("/kosullar")
+    public String kosullar() {
+        return "kosullar";
+    }
+
+    /** Google Play'deki hesap silme bağlantısı bu adresi gösterir; giriş yapmadan açılmalı. */
+    @GetMapping("/hesap-silme")
+    public String hesapSilme() {
+        return "hesap-silme";
     }
 
     @GetMapping("/iletisim")

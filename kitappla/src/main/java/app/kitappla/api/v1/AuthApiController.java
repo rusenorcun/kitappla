@@ -39,6 +39,7 @@ public class AuthApiController {
     private final QuotaService quotaService;
     private final PasswordResetService passwordResetService;
     private final PasswordEncoder passwordEncoder;
+    private final app.kitappla.config.Yasal yasal;
     private final LoginAttemptService loginAttempts;
     private final CsrfAuthenticationStrategy csrfAuthenticationStrategy;
     private final SessionRegistry sessionRegistry;
@@ -51,7 +52,8 @@ public class AuthApiController {
                              PasswordEncoder passwordEncoder,
                               LoginAttemptService loginAttempts,
                               CsrfTokenRepository apiCsrfTokenRepository,
-                              SessionRegistry sessionRegistry) {
+                              SessionRegistry sessionRegistry, app.kitappla.config.Yasal yasal) {
+        this.yasal = yasal;
         this.users = users;
         this.userService = userService;
         this.quotaService = quotaService;
@@ -125,7 +127,8 @@ public class AuthApiController {
                 null,
                 null,
                 null,
-                true
+                true,
+                yasal.getSurum()
         );
 
         // Doğrulanmamış hesapla da oturum açılır; işlem uçları EMAIL_NOT_VERIFIED ile 403 döner.

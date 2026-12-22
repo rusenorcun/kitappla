@@ -19,19 +19,20 @@ services:
       POSTGRES_DB: ${KITAPPLA_DB_NAME:-kitappla}
       POSTGRES_USER: ${KITAPPLA_DB_USER:-kitappla}
       POSTGRES_PASSWORD: ${KITAPPLA_DB_PASSWORD:?KITAPPLA_DB_PASSWORD .env dosyasinda tanimli olmali}
-    # Ayarlar 1000 kullanıcı hedefi için (kapasite taraması). Sorgu istatistiği için bir kez:
+    # Ayarlar 8 GB RAM'li başlangıç sunucusu için (veritabanı 1 GB + uygulama 2 GB; kalanı işletim sistemi ve Caddy'ye).
+    # Daha büyük makineye taşınınca: shared_buffers sınırın 1/4'ü, effective_cache_size 3/4'ü olacak şekilde büyüt. Sorgu istatistiği için bir kez:
     #   docker exec kitappla-db psql -U kitappla -d kitappla -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
     command: ["postgres",
-      "-c", "shared_buffers=512MB", "-c", "effective_cache_size=1536MB",
-      "-c", "work_mem=8MB", "-c", "maintenance_work_mem=128MB",
-      "-c", "max_connections=100", "-c", "random_page_cost=1.1",
+      "-c", "shared_buffers=256MB", "-c", "effective_cache_size=768MB",
+      "-c", "work_mem=8MB", "-c", "maintenance_work_mem=64MB",
+      "-c", "max_connections=50", "-c", "random_page_cost=1.1",
       "-c", "effective_io_concurrency=200",
       "-c", "shared_preload_libraries=pg_stat_statements",
       "-c", "log_min_duration_statement=250"]
-    shm_size: 1gb
+    shm_size: 256m
     deploy:
       resources:
-        limits: { cpus: "4", memory: 2g }
+        limits: { cpus: "4", memory: 1g }
     volumes:
       - kitappla-db-veri:/var/lib/postgresql/data
     healthcheck:
@@ -72,10 +73,10 @@ services:
       - .env
 
     # Sınır olmadan JVM yığını makinenin RAM'ine göre büyür ve aynı makinedeki diğer siteler ile
-    # Ollama'dan pay alır. 3 GB bellekte yığın ~2,2 GB olur (yük testinde canlı yığın ~0,7 GB).
+    # Ollama'dan pay alır. 2 GB bellekte yığın ~1,2 GB olur (yük testinde canlı yığın ~0,7 GB).
     deploy:
       resources:
-        limits: { cpus: "6", memory: 3g }
+        limits: { cpus: "6", memory: 2g }
 
     volumes:
       - kitappla-dosya:/uygulama/uploads

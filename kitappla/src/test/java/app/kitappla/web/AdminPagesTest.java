@@ -255,7 +255,13 @@ class AdminPagesTest {
         User yonetici = mk("askici", true);
         User hedef = mk("askiya", false);
 
+        // Gerekçesiz askıya alınamaz
         mvc.perform(post("/admin/uyeler/" + hedef.getId() + "/askiya-al")
+                        .with(user(as(yonetici))).with(csrf()))
+                .andExpect(flash().attributeExists("hata"));
+        assertThat(users.findById(hedef.getId()).orElseThrow().isBlocked()).isFalse();
+
+        mvc.perform(post("/admin/uyeler/" + hedef.getId() + "/askiya-al").param("reason", "Sahte ilan")
                         .with(user(as(yonetici))).with(csrf()))
                 .andExpect(redirectedUrl("/admin/uyeler"))
                 .andExpect(flash().attributeExists("basari"));
