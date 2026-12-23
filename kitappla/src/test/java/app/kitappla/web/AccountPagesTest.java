@@ -79,6 +79,19 @@ class AccountPagesTest {
     }
 
     @Test
+    void telefonGecersizseKaydedilmezBosBirakilabilir() throws Exception {
+        User u = mk("telefon", "Eski");
+        mvc.perform(post("/profil").with(user(as(u))).with(csrf()).param("name", "Ad").param("phone", "abc"))
+                .andExpect(flash().attributeExists("hata"));
+        mvc.perform(post("/profil").with(user(as(u))).with(csrf()).param("name", "Ad").param("phone", "+90 (555) 111-22-33"))
+                .andExpect(flash().attributeExists("basari"));
+        assertThat(users.findById(u.getId()).orElseThrow().getPhone()).isEqualTo("+90 (555) 111-22-33");
+        mvc.perform(post("/profil").with(user(as(u))).with(csrf()).param("name", "Ad").param("phone", ""))
+                .andExpect(flash().attributeExists("basari"));
+        assertThat(users.findById(u.getId()).orElseThrow().getPhone()).isNull();
+    }
+
+    @Test
     void profilGuncellenirVeSayfadaGorunur() throws Exception {
         User u = mk("form", "Eski");
         mvc.perform(post("/profil").with(user(as(u))).with(csrf())

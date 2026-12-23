@@ -81,7 +81,7 @@ class DonationContractTest extends ContractTestBase {
     @Test
     @DisplayName("POST /api/v1/donations/{id}/claim - Uygun üye kitabı talep eder ve ClaimDto döner")
     void claimDonation_success_returnsClaimDto() throws Exception {
-        AuthUser donor = registerAndVerifyUser("Bağışçı 2", "donor2");
+        AuthUser donor = registerAndVerifyUser("İkinci Bağışçı", "donor2");
         AuthUser receiver = registerAndApproveStudent("Alıcı Öğrenci", "rec-stu");
 
         Map<String, Object> body = Map.of(

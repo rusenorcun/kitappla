@@ -139,6 +139,17 @@ class RequestPagesTest {
         mvc.perform(get("/isteklerim").with(user(as(isteyen))))
                 .andExpect(content().string(containsString("Teslim aldım")))
                 .andExpect(content().string(containsString("Yemekhane önü")));
+
+        // Teslimden sonra teşekkür formu bir kez görünür
+        String tesekkur = "/istek/" + r.getId() + "/tesekkur";
+        mvc.perform(post("/istek/" + r.getId() + "/teslim-aldim").with(user(as(isteyen))).with(csrf()))
+                .andExpect(flash().attributeExists("basari"));
+        mvc.perform(get("/isteklerim").with(user(as(isteyen))))
+                .andExpect(content().string(containsString(tesekkur)));
+        mvc.perform(post(tesekkur).with(user(as(isteyen))).with(csrf()).param("message", "Sağ ol"))
+                .andExpect(flash().attributeExists("basari"));
+        mvc.perform(get("/isteklerim").with(user(as(isteyen))))
+                .andExpect(content().string(not(containsString(tesekkur))));
     }
 
     @Test

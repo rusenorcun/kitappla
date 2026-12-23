@@ -76,7 +76,7 @@ public class LoginAttemptService {
         return !kampusAgi(ip) && isKeyBlocked(ipKey(ip), maxAttemptsIp);
     }
 
-    private boolean kampusAgi(String ip) {
+    boolean kampusAgi(String ip) {
         if (ip == null) return false;
         try {
             return kampusAglari.stream().anyMatch(ag -> ag.matches(ip));

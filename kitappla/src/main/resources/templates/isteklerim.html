@@ -65,7 +65,7 @@
         <div class="label" style="margin-bottom:8px">Buluşma</div>
         <div class="row gap-8" style="justify-content:flex-end;align-items:center;margin-top:10px;flex-wrap:wrap">
           <!--/* Askı nedeniyle iptal edilen kaydın sohbeti arşivlidir; Mesajlar'dan okunur. */-->
-          <th:block th:unless="${r.status.name() == 'CANCELLED'}">
+          <th:block th:unless="${r.status.name() == 'CANCELLED' or r.status.name() == 'NO_SHOW'}">
             <a th:replace="~{bulusma-fragments :: mesajBaglantisi('request', ${r.id})}"></a>
           </th:block>
           <a th:replace="~{bulusma-fragments :: sikayetBaglantisi('request', ${r.id}, '/isteklerim')}"></a>
@@ -96,6 +96,12 @@
                       or (r.status.name() == 'FULFILLED' and (features.shipping or !features.handover))}"
               th:action="@{'/istek/' + ${r.id} + '/teslim-aldim'}" method="post">
           <button class="btn btn-primary btn-sm" type="submit">Teslim aldım</button>
+        </form>
+        <form th:if="${r.status.name() == 'DELIVERED' and r.thankedAt == null and r.fulfilledBy != null}"
+              th:action="@{'/istek/' + ${r.id} + '/tesekkur'}" method="post" class="row gap-8">
+          <input class="input" name="message" aria-label="Teşekkür notu" placeholder="Teşekkür notun (isteğe bağlı)"
+                 style="padding:9px 12px;font-size:13px;width:260px"/>
+          <button class="btn btn-primary btn-sm" type="submit">Teşekkür et</button>
         </form>
       </div>
     </div>

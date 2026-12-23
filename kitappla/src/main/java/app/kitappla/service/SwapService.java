@@ -70,10 +70,20 @@ public class SwapService {
         if (book == null) throw new IllegalStateException("Kitap seçilmedi.");
         if (features.isAddress() && (user.getAddress() == null || user.getAddress().isBlank()))
             throw new IllegalStateException("Takas için profilinden teslimat adresi eklemelisin.");
-        if (swapBooks.findByUserAndBook_Id(user, book.getId()).isPresent())
-            throw new IllegalStateException("Bu kitabı zaten takasa açtın.");
+        SwapBook s = swapBooks.findByUserAndBook_Id(user, book.getId()).orElse(null);
+        if (s != null) {
+            if (!s.isRemovedByOwner())
+                throw new IllegalStateException("Bu kitabı zaten takasa açtın.");
+            if (s.isRemovedByAdmin())
+                throw new IllegalStateException(YONETIM_KALDIRDI);
+            // Kaldırılmış ama eski teklifleri yüzünden saklanan satır: üye+kitap başına tek satır olabildiği için o açılır
+            s.setRemovedByOwner(false);
+            s.setStatus(SwapBookStatus.OPEN);
+            s.setNote(Metin.kisalt(note, 300));
+            return swapBooks.save(s);
+        }
 
-        SwapBook s = new SwapBook();
+        s = new SwapBook();
         s.setUser(user);
         s.setBook(book);
         s.setNote(Metin.kisalt(note, 300));
@@ -128,6 +138,7 @@ public class SwapService {
         if (status == SwapBookStatus.CLOSED && offers.countByBookAndStatuses(s, List.of(OfferStatus.ACCEPTED)) > 0)
             throw new IllegalStateException("Kabul edilmiş bir takasa bağlı kitap kapatılamaz.");
         s.setStatus(status);
+        if (status == SwapBookStatus.OPEN) s.setRemovedByOwner(false);
         swapBooks.save(s);
 
         if (status == SwapBookStatus.CLOSED) {
@@ -166,6 +177,7 @@ public class SwapService {
     private void ilandanKaldir(SwapBook s) {
         if (offers.countByBookAndStatuses(s, List.of(OfferStatus.values())) > 0) {
             s.setStatus(SwapBookStatus.CLOSED);
+            s.setRemovedByOwner(true);
             swapBooks.save(s);
         } else {
             swapBooks.delete(s);

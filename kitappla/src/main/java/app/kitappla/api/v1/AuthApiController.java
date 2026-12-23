@@ -6,6 +6,7 @@ import app.kitappla.domain.School;
 import app.kitappla.domain.User;
 import app.kitappla.repo.UserRepository;
 import app.kitappla.security.AppUserDetails;
+import app.kitappla.security.KitapplaRememberMeServices;
 import app.kitappla.security.LoginAttemptService;
 import app.kitappla.service.PasswordResetService;
 import app.kitappla.service.Quota;
@@ -40,9 +41,11 @@ public class AuthApiController {
     private final PasswordResetService passwordResetService;
     private final PasswordEncoder passwordEncoder;
     private final app.kitappla.config.Yasal yasal;
+    private final app.kitappla.security.KayitSiniri kayitSiniri;
     private final LoginAttemptService loginAttempts;
     private final CsrfAuthenticationStrategy csrfAuthenticationStrategy;
     private final SessionRegistry sessionRegistry;
+    private final KitapplaRememberMeServices rememberMeServices;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AuthApiController(UserRepository users,
@@ -52,7 +55,11 @@ public class AuthApiController {
                              PasswordEncoder passwordEncoder,
                               LoginAttemptService loginAttempts,
                               CsrfTokenRepository apiCsrfTokenRepository,
-                              SessionRegistry sessionRegistry, app.kitappla.config.Yasal yasal) {
+                              SessionRegistry sessionRegistry,
+                              KitapplaRememberMeServices rememberMeServices, app.kitappla.config.Yasal yasal,
+                              app.kitappla.security.KayitSiniri kayitSiniri) {
+        this.kayitSiniri = kayitSiniri;
+        this.rememberMeServices = rememberMeServices;
         this.yasal = yasal;
         this.users = users;
         this.userService = userService;
@@ -111,6 +118,10 @@ public class AuthApiController {
                                           HttpServletRequest request,
                                           HttpServletResponse response) {
         School school = School.of(body.school());
+        String ip = request.getRemoteAddr();
+        if (kayitSiniri.doldu(ip))
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS", app.kitappla.security.KayitSiniri.MESAJ)
+                    .withHeader("Retry-After", "3600");
 
         if (users.findByEmail(UserService.normalizeEmail(body.email())).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Bu e-posta zaten kayıtlı.");
@@ -130,6 +141,7 @@ public class AuthApiController {
                 true,
                 yasal.getSurum()
         );
+        kayitSiniri.kaydet(ip);
 
         // Doğrulanmamış hesapla da oturum açılır; işlem uçları EMAIL_NOT_VERIFIED ile 403 döner.
         setAuthenticatedUser(user, request, response);
@@ -142,7 +154,8 @@ public class AuthApiController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request) {
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        rememberMeServices.logout(request, response, SecurityContextHolder.getContext().getAuthentication());
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
         if (session != null) {
@@ -204,5 +217,6 @@ public class AuthApiController {
         // Web girişinde bunu Spring Security'nin oturum stratejisi yapar; burada oturum el ile açıldığı için kayıt da
         // el ile yapılır. Kayıtsız mobil oturumu yönetim izleci göstermez ve yönetici sonlandıramazdı.
         sessionRegistry.registerNewSession(request.getSession().getId(), details);
+        rememberMeServices.hatirla(request, response, auth);
     }
 }

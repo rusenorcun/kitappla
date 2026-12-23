@@ -92,6 +92,12 @@ class RequestAndSwapApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(1)));
 
+        // Kendi isteği "karşıla" düğmesiyle gösterilmesin
+        mvc.perform(get("/api/v1/requests/open").with(user(as(userA))))
+                .andExpect(jsonPath("$[?(@.id == " + reqId + ")].mine").value(true));
+        mvc.perform(get("/api/v1/requests/open").with(user(as(userB))))
+                .andExpect(jsonPath("$[?(@.id == " + reqId + ")].mine").value(false));
+
         // User B fulfills request
         mvc.perform(post("/api/v1/requests/" + reqId + "/fulfill")
                         .with(csrf())

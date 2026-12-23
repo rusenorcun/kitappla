@@ -368,6 +368,38 @@ class SwapServiceTest {
     }
 
     @Test
+    void kaldirilanIlanListedenCikarVeYenidenAcilabilir() {
+        User ali = user("ali", "İzmir");
+        User veli = user("veli", "Ankara");
+        SwapBook hedef = openBook(ali, "Hedef");
+        SwapOffer o = swapService.offer(hedef.getId(), openBook(veli, "V").getId(), veli, null);
+        swapService.reject(o.getId(), ali);
+
+        swapService.removeBook(hedef.getId(), ali);
+        assertThat(swapService.myBooks(ali)).isEmpty();
+
+        SwapBook yeniden = swapService.open(ali, hedef.getBook(), "yeniden");
+        assertThat(yeniden.getId()).isEqualTo(hedef.getId());
+        assertThat(swapService.myBooks(ali)).singleElement()
+                .satisfies(s -> assertThat(s.getStatus()).isEqualTo(SwapBookStatus.OPEN));
+        assertThatThrownBy(() -> swapService.open(ali, hedef.getBook(), null)).hasMessageContaining("zaten");
+    }
+
+    @Test
+    void takasaGirenKitapYonetilebilirListedeGorunmez() {
+        User ali = user("ali", "İzmir");
+        User veli = user("veli", "Ankara");
+        SwapBook hedef = openBook(ali, "Hedef");
+        SwapOffer o = swapService.offer(hedef.getId(), openBook(veli, "V").getId(), veli, null);
+        assertThat(swapService.myBooks(ali)).hasSize(1);
+
+        swapService.accept(o.getId(), ali);
+
+        assertThat(swapService.myBooks(ali)).isEmpty();
+        assertThat(swapService.myBooks(veli)).isEmpty();
+    }
+
+    @Test
     void aramaBasligaGoreSuzer() {
         User ali = user("ali", "İzmir");
         User veli = user("veli", "Ankara");

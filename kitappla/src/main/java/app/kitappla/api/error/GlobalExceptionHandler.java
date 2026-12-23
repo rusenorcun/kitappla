@@ -1,5 +1,6 @@
 package app.kitappla.api.error;
 
+import app.kitappla.web.KopanBaglanti;
 import app.kitappla.api.dto.ApiError;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
@@ -327,10 +328,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleGeneral(Exception ex, HttpServletRequest request) throws Exception {
-        if (isNotApiRequest(request)) throw ex;
-        if (ex.getClass().getName().contains("AsyncRequestNotUsableException") || ex instanceof IOException) {
-            throw ex;
-        }
+        if (KopanBaglanti.mi(ex)) return null;   // yanıtı bekleyen kimse kalmadı
+        if (isNotApiRequest(request) || ex instanceof IOException) throw ex;
         if (ex instanceof org.springframework.web.ErrorResponse er && er.getStatusCode().is4xxClientError()) {
             String detail = er.getBody() != null && er.getBody().getDetail() != null
                     ? er.getBody().getDetail()

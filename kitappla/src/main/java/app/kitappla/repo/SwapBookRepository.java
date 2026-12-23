@@ -43,11 +43,18 @@ public interface SwapBookRepository extends JpaRepository<SwapBook, Long> {
                                         @Param("desen") String desen,
                                         Pageable pageable);
 
+    /**
+     * Üyenin yönetebildiği takas kitapları. Kendisinin kaldırdıkları ile takası kabul edilmiş ya da
+     * tamamlanmış olanlar gelmez: onlarda yapılacak işlem yoktur, takaslar "Takaslarım"da izlenir.
+     */
     @Query("""
            select s from SwapBook s
            join fetch s.book
            join fetch s.user
-           where s.user = :user
+           where s.user = :user and s.removedByOwner = false
+             and not exists (select o.id from SwapOffer o
+                   where (o.targetSwapBook = s or o.offeredSwapBook = s)
+                     and o.status in (app.kitappla.domain.OfferStatus.ACCEPTED, app.kitappla.domain.OfferStatus.COMPLETED))
            order by s.createdAt desc
            """)
     List<SwapBook> findByUserWithDetails(@Param("user") User user);

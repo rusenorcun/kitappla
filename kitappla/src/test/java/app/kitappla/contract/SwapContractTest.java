@@ -28,7 +28,7 @@ class SwapContractTest extends ContractTestBase {
     @Test
     @DisplayName("POST /api/v1/swap/books - Doğrulanmış üye takas kitabı ekler, 201 ve IdStatusDto döner")
     void addSwapBook_success_returnsCreatedIdAndStatus() throws Exception {
-        AuthUser user = registerAndVerifyUser("Takasçı 1", "swap1");
+        AuthUser user = registerAndVerifyUser("Takasçı", "swap1");
 
         Map<String, Object> body = Map.of(
                 "title", "Suç ve Ceza",

@@ -14,5 +14,7 @@ public record RequestDto(
         Long conversationId,
         String createdAt,
         /** Teşekkür notu gönderildi mi (bir kez gönderilir). */
-        boolean thanked
+        boolean thanked,
+        /** İstek bu üyenin mi: kendi isteği açık listede karşılanabilir görünmesin. */
+        boolean mine
 ) {}

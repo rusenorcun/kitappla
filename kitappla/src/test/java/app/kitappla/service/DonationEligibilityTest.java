@@ -86,6 +86,20 @@ class DonationEligibilityTest {
     }
 
     @Test
+    void sonKitabiAlanKisiTukendiDegilAldiginiGorur() {
+        User donor = user("donor", false, "Adres", null);
+        User alan = user("alan", true, "Adres", SchoolLevel.LISE);
+        User baskasi = user("baska", true, "Adres", SchoolLevel.LISE);
+        Donation d = donation(donor, TargetLevel.HEPSI, 1);
+
+        donationService.claim(d.getId(), alan);
+
+        assertThat(check(d, alan).code()).isEqualTo("ALREADY_CLAIMED");
+        assertThat(check(d, donor).code()).isEqualTo("OWN_DONATION");
+        assertThat(check(d, baskasi).code()).isEqualTo("SOLD_OUT");
+    }
+
+    @Test
     void pencereDolduktanSonraUyeDeAlabilir() {
         User donor = user("donor", false, "Adres", null);
         User uye = user("uye", false, "Adres", null);

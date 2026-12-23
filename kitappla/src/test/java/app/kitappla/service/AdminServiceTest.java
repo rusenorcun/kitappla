@@ -32,6 +32,7 @@ class AdminServiceTest {
     @Autowired SwapOfferRepository swapOffers;
     @Autowired AuthTokenRepository authTokens;
     @Autowired PasswordEncoder encoder;
+    @Autowired app.kitappla.mail.MailService mail;
     @Value("${kitappla.upload-dir}") String uploadDir;
 
     private User mk(String tag) {
@@ -101,14 +102,14 @@ class AdminServiceTest {
         Path file = Path.of(uploadDir, "documents", u.getDocumentPath());
         assertThat(Files.exists(file)).isTrue();
 
-        admin.rejectStudent(u.getId(), "Belge okunaklı değil.");
+        admin.rejectStudent(u.getId(), "Belge okunaklı değil");
 
         User saved = users.findById(u.getId()).orElseThrow();
         assertThat(saved.getStudentStatus()).isEqualTo(StudentStatus.REJECTED);
         assertThat(saved.getDocumentPath()).isNull();
         assertThat(Files.exists(file)).as("reddedilen belge diskte kalmamalı").isFalse();
         assertThat(notifications.latest(saved))
-                .anyMatch(n -> n.getMessage().contains("Belge okunaklı değil."));
+                .anyMatch(n -> n.getMessage().contains("Belge okunaklı değil. Profilinden"));
     }
 
     @Test
@@ -153,6 +154,10 @@ class AdminServiceTest {
         admin.setBlocked(yonetici, u.getId(), false, null);
         assertThat(users.findById(u.getId()).orElseThrow().isBlocked()).isFalse();
         assertThat(notifications.latest(u)).hasSize(2);
+        // Askıdaki üye giriş yapamaz; ikisini de ancak e-postadan öğrenebilir
+        assertThat(mail.outbox()).filteredOn(m -> m.to().equals(u.getEmail()))
+                .extracting(app.kitappla.mail.MailMessage::subject)
+                .anyMatch(k -> k.contains("askıya alındı")).anyMatch(k -> k.contains("yeniden açıldı"));
     }
 
     @Test

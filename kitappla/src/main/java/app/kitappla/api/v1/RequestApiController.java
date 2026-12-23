@@ -59,7 +59,7 @@ public class RequestApiController {
                     || r.getFulfilledBy() != null && me.getId().equals(r.getFulfilledBy().getId()));
             RequestDto d = dtos.get(i);
             return taraf ? d : new RequestDto(d.id(), d.book(), d.requesterName(), d.requesterInitials(), d.description(),
-                    d.source(), d.status(), null, null, d.meeting(), null, d.createdAt(), d.thanked());
+                    d.source(), d.status(), null, null, d.meeting(), null, d.createdAt(), d.thanked(), d.mine());
         }).toList();
     }
 

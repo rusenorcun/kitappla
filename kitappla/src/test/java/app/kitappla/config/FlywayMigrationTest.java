@@ -32,8 +32,8 @@ class FlywayMigrationTest {
     void flywayMigrasyonlariBasariylaUygulanir() {
         var info = flyway.info().current();
         assertThat(info).as("Flyway migrasyonu uygulanmış olmalı").isNotNull();
-        assertThat(info.getVersion().getVersion()).isEqualTo("14");
-        assertThat(info.getDescription()).isEqualTo("bildirimde adi gecen uye");
+        assertThat(info.getVersion().getVersion()).isEqualTo("15");
+        assertThat(info.getDescription()).isEqualTo("sahibinin kaldirdigi takas ilani");
         assertThat(info.getState().isApplied()).isTrue();
     }
 

@@ -57,6 +57,23 @@ public class UserService {
                 && e.matches("[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+edu\\.tr");
     }
 
+    /** Harfle başlar; harf, boşluk, kesme, tire ve nokta içerir. Rakam, simge, emoji ve adres yer alamaz. */
+    private static final Pattern AD = Pattern.compile("\\p{L}[\\p{L}\\p{M} .'’-]{1,59}");
+    /** "site.com" gibi: noktanın iki yanında bitişik en az ikişer harf ("M.Can" geçer). Posta istemcileri bunu bağlantıya çevirir. */
+    private static final Pattern ADRES = Pattern.compile("\\p{L}{2}\\.\\p{L}{2}");
+
+    /**
+     * Ad, doğrulama e-postasında alıcıya görünür. Serbest bırakılınca botlar ad alanına reklam metni ve bağlantı yazıp
+     * başkalarının adresleriyle kaydoluyor, siteden spam göndertiyordu (Aralık 2026: günde ~4.000 kayıt).
+     */
+    static String adiDogrula(String ham) {
+        String ad = ham == null ? "" : ham.trim().replaceAll("\\s+", " ");
+        if (ad.isEmpty()) throw new IllegalStateException("Ad boş olamaz.");
+        if (!AD.matcher(ad).matches() || ADRES.matcher(ad).find())
+            throw new IllegalStateException("Adını yalnızca harflerle yaz (2-60 karakter).");
+        return ad;
+    }
+
     private static String clean(String s, int max) {
         if (s == null) return null;
         s = s.trim();
@@ -93,11 +110,12 @@ public class UserService {
         name = clean(name, 120);
         email = normalizeEmail(email);
         address = clean(address, 500);
-        phone = clean(phone, 40);
+        phone = telefon(phone);
         documentNo = clean(documentNo, 100);
 
         if (name == null || email == null || rawPassword == null || rawPassword.isBlank())
             throw new IllegalArgumentException("Ad, e-posta ve şifre zorunludur.");
+        name = adiDogrula(name);
         if (!EMAIL.matcher(email).matches())
             throw new IllegalArgumentException("Geçerli bir e-posta adresi girin.");
         PasswordPolicy.validate(rawPassword, email);
@@ -241,6 +259,16 @@ public class UserService {
 
     // ---------- Profil ----------
 
+    /** Telefon isteğe bağlıdır; girildiyse rakamlardan (ve + ( ) - boşluk) oluşan 10-15 haneli bir numara olmalıdır. */
+    private static String telefon(String ham) {
+        String t = clean(ham, 40);
+        if (t == null) return null;
+        String haneler = t.replaceAll("[\\s()+.-]", "");
+        if (!haneler.matches("[0-9]{10,15}"))
+            throw new IllegalStateException("Geçerli bir telefon numarası gir ya da alanı boş bırak.");
+        return t;
+    }
+
     /**
      * Ad, adres, telefon ve okulu günceller. Adres {@code null} gelirse (kampüs modunda
      * web formu ve mobil istemci adres göndermez) kayıttaki adres korunur; boş metin siler.
@@ -250,13 +278,12 @@ public class UserService {
         User u = users.findById(user.getId())
                 .orElseThrow(() -> new IllegalStateException("Kullanıcı bulunamadı."));
 
-        String n = clean(name, 120);
-        if (n == null) throw new IllegalStateException("Ad boş olamaz.");
+        String n = adiDogrula(name);
         String eskiAd = u.getName();
         u.setName(n);
         if (!n.equals(eskiAd)) notifications.adDegisti(u, eskiAd);
         if (address != null) u.setAddress(clean(address, 500));
-        u.setPhone(clean(phone, 40));
+        u.setPhone(telefon(phone));
         if (school != null) u.setSchool(school);
         return users.save(u);
     }

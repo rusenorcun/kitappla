@@ -236,7 +236,8 @@ public final class ApiDtoMapper {
                 toMeetingDto(request.getMeeting(), taraf ? me.getId() : null),
                 conversationId,
                 toIso(request.getCreatedAt()),
-                request.getThankedAt() != null
+                request.getThankedAt() != null,
+                me != null && requester != null && me.getId().equals(requester.getId())
         );
     }
 

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body th:replace="~{mail/duzen :: govde('Hesabın yeniden açıldı', ~{::icerik})}">
+<div th:fragment="icerik" th:remove="tag">
+  <p style="margin:0 0 14px;">Merhaba <span th:text="${ad}">Ayşe</span>,</p>
+  <p style="margin:0 0 14px;">
+    Hesabının askısı kaldırıldı; tekrar giriş yapabilirsin. Askı sırasında iptal edilen talep, istek ve takaslar
+    geri gelmez, gerekirse yenilerini açabilirsin.
+  </p>
+</div>
+</body>
+</html>

@@ -165,11 +165,15 @@ public class DonationService {
         if (user.isBlocked()) return ClaimEligibility.deny("BLOCKED", "Hesabın engellenmiş.");
 
         Donation d = view.donation();
-        if (d.getStatus() != DonationStatus.OPEN || !view.isAvailable())
-            return ClaimEligibility.deny("SOLD_OUT", "Bu bağışta kalan kitap yok.");
-
         if (d.getDonor().getId().equals(user.getId()))
             return ClaimEligibility.deny("OWN_DONATION", "Kendi bağışından kitap alamazsın.");
+
+        // Tükenme denetiminden önce: son kitabı alan kişi "kalan kitap yok" değil, kitabı aldığını görsün.
+        if (durum.talepEttigiBagislar().contains(d.getId()))
+            return ClaimEligibility.deny("ALREADY_CLAIMED", "Bu bağıştan zaten bir kitap aldın.");
+
+        if (d.getStatus() != DonationStatus.OPEN || !view.isAvailable())
+            return ClaimEligibility.deny("SOLD_OUT", "Bu bağışta kalan kitap yok.");
 
         // Askıdaki bağışçı giriş yapamaz: kitabı teslim edemeyeceği bir talep açılmasın.
         // Üyeler arası engelde de aynı metin döner ki engelleyen belli olmasın.
@@ -187,9 +191,6 @@ public class DonationService {
         if (view.isPriorityActive() && !user.isStudent())
             return ClaimEligibility.deny("PRIORITY_WINDOW",
                     "Bu bağış şu an öğrencilere öncelikli. Üyelere " + view.getPriorityLeft() + " sonra açılacak.");
-
-        if (durum.talepEttigiBagislar().contains(d.getId()))
-            return ClaimEligibility.deny("ALREADY_CLAIMED", "Bu bağıştan zaten bir kitap aldın.");
 
         if (durum.kotaEngeli() != null) return ClaimEligibility.deny("QUOTA_FULL", durum.kotaEngeli());
 
@@ -341,6 +342,7 @@ public class DonationService {
             if (sb.isRemovedByAdmin())
                 throw new IllegalStateException(SwapService.YONETIM_KALDIRDI);
             sb.setStatus(SwapBookStatus.OPEN);
+            sb.setRemovedByOwner(false);
             if (note != null && !note.isBlank()) {
                 sb.setNote(Metin.kisalt(note, 300));
             }

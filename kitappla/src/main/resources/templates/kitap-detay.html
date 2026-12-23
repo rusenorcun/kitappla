@@ -64,7 +64,7 @@
       </div>
 
       <!-- Öncelik durumu -->
-      <div th:if="${d.priorityActive}"
+      <div th:if="${d.priorityActive and (eligibility.allowed or eligibility.code == 'LOGIN_REQUIRED' or eligibility.code == 'PRIORITY_WINDOW')}"
            th:class="${currentUser != null and currentUser.student} ? 'badge badge-accent' : 'badge badge-muted'"
            style="display:flex; align-items:flex-start; gap:9px; padding:12px 13px; border-radius:11px; margin-bottom:14px">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
@@ -84,7 +84,7 @@
         <button class="btn btn-primary btn-block" type="submit">Kitabı al</button>
       </form>
 
-      <p sec:authorize="isAuthenticated()" style="text-align:center;margin:12px 0 0">
+      <p sec:authorize="isAuthenticated()" th:if="${eligibility.code != 'OWN_DONATION'}" style="text-align:center;margin:12px 0 0">
         <a class="muted" style="font-size:12px;font-weight:600"
            th:href="@{'/sikayet/donation/' + ${d.id}(geri='/kitap/' + ${d.id})}">Bu ilanı şikâyet et</a>
       </p>
@@ -92,11 +92,14 @@
       <div th:unless="${eligibility.allowed}">
         <button class="btn btn-block" type="button" disabled
                 style="background:var(--surface2); color:var(--faint); border:1px solid var(--line); cursor:not-allowed"
-                th:text="${eligibility.code == 'LOGIN_REQUIRED'} ? 'Almak için giriş yap' : 'Şu an alamazsın'">Alınamaz</button>
+                th:text="${eligibility.code == 'LOGIN_REQUIRED'} ? 'Almak için giriş yap'
+                         : (${eligibility.code == 'ALREADY_CLAIMED'} ? 'Bu kitabı aldın' : 'Şu an alamazsın')">Alınamaz</button>
         <p class="muted" style="font-size:12px;font-weight:500;line-height:1.5;margin:10px 0 0"
            th:text="${eligibility.reason}">Sebep</p>
         <a th:if="${eligibility.code == 'LOGIN_REQUIRED'}" class="btn btn-soft btn-block btn-sm" style="margin-top:10px"
            th:href="@{/login}">Giriş yap</a>
+        <a th:if="${eligibility.code == 'ALREADY_CLAIMED'}" class="btn btn-soft btn-block btn-sm" style="margin-top:10px"
+           th:href="@{/aldiklarim}">Aldıklarıma git</a>
         <a th:if="${eligibility.code == 'PRIORITY_WINDOW'}" class="btn btn-soft btn-block btn-sm" style="margin-top:10px"
            th:href="@{/profil/ogrenci}">Öğrenci ol</a>
       </div>

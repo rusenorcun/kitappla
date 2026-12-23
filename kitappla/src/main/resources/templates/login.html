@@ -21,7 +21,7 @@
 
       <div th:if="${param.error}" class="alert alert-error" role="alert">E-posta veya şifre hatalı.</div>
       <div th:if="${param.cikis}" class="alert alert-ok" role="status">Çıkış yapıldı.</div>
-      <div th:if="${param.containsKey('hesap-silindi')}" class="alert alert-ok" role="status">Hesabın silindi.</div>
+      <div th:if="${param['hesap-silindi'] != null}" class="alert alert-ok" role="status">Hesabın silindi.</div>
       <div th:if="${param.kayit}" class="alert alert-ok" role="status">Kaydın oluştu, giriş yapabilirsin.</div>
       <div th:if="${param['sifre-degisti']}" class="alert alert-ok" role="status">Şifren güncellendi. Yeni şifrenle tekrar giriş yap.</div>
       <div th:if="${param['oturum-doldu']}" class="alert alert-error" role="alert">Oturumun sonlandı. Lütfen tekrar giriş yap.</div>

@@ -93,7 +93,7 @@
             <div th:if="${features.handover}" style="flex-basis:100%">
               <div class="row gap-8" style="justify-content:flex-end;align-items:center;flex-wrap:wrap">
                 <!--/* Askı nedeniyle iptal edilen kaydın sohbeti arşivlidir; Mesajlar'dan okunur. */-->
-                <th:block th:unless="${c.status.name() == 'CANCELLED'}">
+                <th:block th:unless="${c.status.name() == 'CANCELLED' or c.status.name() == 'NO_SHOW'}">
                   <a th:replace="~{bulusma-fragments :: mesajBaglantisi('claim', ${c.id})}"></a>
                 </th:block>
                 <a th:replace="~{bulusma-fragments :: sikayetBaglantisi('claim', ${c.id}, '/bagislarim')}"></a>

@@ -39,7 +39,9 @@
         </div>
       </div>
       <div class="row gap-8" style="align-items:center;flex-wrap:wrap">
-        <a th:replace="~{bulusma-fragments :: mesajBaglantisi('swap', ${offer.id})}"></a>
+        <th:block th:unless="${offer.status.name() == 'CANCELLED' or offer.status.name() == 'REJECTED'}">
+          <a th:replace="~{bulusma-fragments :: mesajBaglantisi('swap', ${offer.id})}"></a>
+        </th:block>
         <a th:replace="~{bulusma-fragments :: sikayetBaglantisi('swap_offer', ${offer.id}, '/takas/teklifler/' + ${offer.id})}"></a>
       </div>
     </div>
@@ -83,7 +85,7 @@
       <div>
         <div class="row" style="justify-content:space-between; margin-bottom:14px; align-items:center">
           <span class="badge badge-accent" style="font-size:12px; font-weight:800; padding:6px 12px">VERECEĞİN KİTAP</span>
-          <span class="muted" style="font-size:11px; font-weight:600">Senin teklif ettiğin</span>
+          <span class="muted" style="font-size:11px; font-weight:600">Senin kitabın</span>
         </div>
 
         <div style="text-align:center; padding:12px 0 16px">
@@ -131,11 +133,14 @@
   </div>
 
   <!-- Aksiyon Butonları Alanı -->
-  <div class="card card-pad">
+  <div th:if="${offer.status.name() == 'PENDING' or offer.status.name() == 'ACCEPTED'}" class="card card-pad">
     <div class="row gap-12" style="justify-content:space-between; align-items:center; flex-wrap:wrap">
       <div>
         <div style="font-size:14px;font-weight:700">İşlem ve Kararlar</div>
-        <div class="muted" style="font-size:12px;font-weight:500">Bu takas teklifini onaylayabilir, reddedebilir veya mesajlaşabilirsiniz.</div>
+        <div class="muted" style="font-size:12px;font-weight:500"
+             th:text="${offer.status.name() == 'ACCEPTED'} ? 'Buluşup kitapları verdikten sonra teslimi onayla.'
+                    : (${gelen} ? 'Teklifi kabul edebilir, reddedebilir ya da önce mesajlaşabilirsin.'
+                                : 'Yanıt gelene kadar teklifini geri çekebilir ya da mesajlaşabilirsin.')">Açıklama</div>
       </div>
 
       <div class="row gap-8" style="align-items:center; flex-wrap:wrap">

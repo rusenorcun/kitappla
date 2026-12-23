@@ -117,6 +117,64 @@ class RememberMeSecurityTest {
         assertThat(count).isZero();
     }
 
+    /** Mobil uygulama: sunucu yeniden başlayınca (oturum yok, kalıcı çerez var) üye girişte kalır. */
+    @Test
+    void apiGirisiKaliciCerezVerirVeCikistaSilinir() throws Exception {
+        Cookie cerez = apiGirisi();
+
+        MvcResult me = mvc.perform(get("/api/v1/me").cookie(cerez))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie yeni = me.getResponse().getCookie(KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME);
+        assertThat(yeni.getValue()).isNotEqualTo(cerez.getValue());
+
+        // Oturumsuz çıkışta çerez önce yenilenir, sonra silinir; istemcide son satır geçerlidir
+        Cookie[] cikis = mvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(yeni))
+                .andExpect(status().isNoContent())
+                .andReturn().getResponse().getCookies();
+        Cookie son = java.util.Arrays.stream(cikis)
+                .filter(c -> c.getName().equals(KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME))
+                .reduce((a, b) -> b).orElseThrow();
+        assertThat(son.getMaxAge()).isZero();
+        assertThat(kayitSayisi()).isZero();
+        mvc.perform(get("/api/v1/me").cookie(yeni)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void birlikteGelenIsteklerKaliciOturumuDusurmez() throws Exception {
+        Cookie cerez = apiGirisi();
+
+        for (int i = 0; i < 3; i++)
+            mvc.perform(get("/api/v1/me").cookie(cerez)).andExpect(status().isOk());
+
+        assertThat(kayitSayisi()).isEqualTo(1);
+    }
+
+    @Test
+    void eskiJetonIkinciDegisimdenSonraCalintiSayilir() throws Exception {
+        Cookie ilk = apiGirisi();
+        Cookie ikinci = mvc.perform(get("/api/v1/me").cookie(ilk)).andReturn().getResponse()
+                .getCookie(KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME);
+        mvc.perform(get("/api/v1/me").cookie(ikinci)).andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/me").cookie(ilk)).andExpect(status().isUnauthorized());
+        assertThat(kayitSayisi()).isZero();
+    }
+
+    private Cookie apiGirisi() throws Exception {
+        Cookie cerez = mvc.perform(post("/api/v1/auth/login").with(csrf())
+                        .contentType("application/json")
+                        .content("{\"email\":\"" + email + "\",\"password\":\"gucluparola123\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie(KitapplaRememberMeServices.REMEMBER_ME_COOKIE_NAME);
+        assertThat(cerez).as("API girişi kalıcı çerez vermeli").isNotNull();
+        return cerez;
+    }
+
+    private Integer kayitSayisi() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM persistent_logins WHERE username = ?", Integer.class, email);
+    }
+
     @Test
     void sifreDegistigindeVeyaOturumlarDusuruldugundeDbdenSilinir() throws Exception {
         mvc.perform(post("/login")

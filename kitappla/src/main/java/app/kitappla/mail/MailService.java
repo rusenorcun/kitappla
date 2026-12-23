@@ -1,5 +1,6 @@
 package app.kitappla.mail;
 
+import app.kitappla.security.LoginAttemptService;
 import app.kitappla.config.Marka;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -111,7 +112,7 @@ public class MailService {
         remember(new MailMessage(to, subject, html));
 
         if (!enabled) {
-            log.info("[POSTA KAPALI] Gönderilecekti -> {} | {}", to, subject);
+            log.info("[POSTA KAPALI] Gönderilecekti -> {} | {}", LoginAttemptService.maskEmail(to), subject);
             return false;
         }
 
@@ -138,16 +139,16 @@ public class MailService {
             helper.setSubject(subject);
             helper.setText(html, true);
             sender.send(message);
-            log.info("E-posta gönderildi -> {} | {}", to, subject);
+            log.info("E-posta gönderildi -> {} | {}", LoginAttemptService.maskEmail(to), subject);
         } catch (Exception ex) {
-            log.error("E-posta gönderilemedi -> {} | {} : {}", to, subject, ex.getMessage());
+            log.error("E-posta gönderilemedi -> {} | {} : {}", LoginAttemptService.maskEmail(to), subject, ex.getMessage());
             if (teslimEdilemezse != null) {
                 try {
                     // Her zaman kendi işleminde: commit sonrası aşamada aynı iş parçacığında çalışırsa
                     // (ör. testlerde) kapanmış işleme katılıp yazdıkları kaydedilmezdi.
                     ayriIslem.executeWithoutResult(durum -> teslimEdilemezse.run());
                 } catch (Exception geriAlmaHatasi) {
-                    log.error("Teslim hatası sonrası işlem başarısız ({}): {}", to, geriAlmaHatasi.getMessage());
+                    log.error("Teslim hatası sonrası işlem başarısız ({}): {}", LoginAttemptService.maskEmail(to), geriAlmaHatasi.getMessage());
                 }
             }
         }

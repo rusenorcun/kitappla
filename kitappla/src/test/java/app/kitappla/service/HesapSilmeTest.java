@@ -260,6 +260,10 @@ class HesapSilmeTest {
         assertThat(users.findById(u.getId())).isEmpty();
         mvc.perform(get("/login").param("hesap-silindi", "")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Hesabın silindi")));
+        // Hatalı giriş, kayıt ve şifre sıfırlama da bu sayfaya döner; orada bu ileti çıkmamalı
+        mvc.perform(get("/login").param("error", ""))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Hesabın silindi"))));
     }
 
     @Test

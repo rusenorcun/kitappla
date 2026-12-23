@@ -6,6 +6,7 @@ import app.kitappla.security.FreshPrincipalFilter;
 import app.kitappla.security.LoginAttemptHandlers;
 import app.kitappla.security.LoginAttemptService;
 import app.kitappla.security.LoginRateLimitFilter;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -120,7 +121,8 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain apiFilterChain(HttpSecurity http, UserRepository users,
                                              SessionRegistry sessionRegistry,
-                                             CsrfTokenRepository apiCsrfTokenRepository) throws Exception {
+                                             CsrfTokenRepository apiCsrfTokenRepository,
+                                             KitapplaRememberMeServices rememberMeServices) throws Exception {
         http
             .securityMatcher("/api/v1/**")
             .csrf(csrf -> csrf.csrfTokenRepository(apiCsrfTokenRepository))
@@ -144,6 +146,8 @@ public class SecurityConfig {
                             "{\"error\":\"Oturumun sonlandırıldı. Lütfen tekrar giriş yap.\",\"message\":\"Oturumun sonlandırıldı. Lütfen tekrar giriş yap.\",\"code\":\"SESSION_EXPIRED\"}");
                 })
             )
+            // Oturumlar bellektedir; kalıcı çerez olmasa her sunucu güncellemesi bütün mobil üyeleri çıkarırdı.
+            .rememberMe(remember -> remember.rememberMeServices(rememberMeServices))
             .addFilterBefore(new FreshPrincipalFilter(users), AuthorizationFilter.class)
             // Tazelenmiş kullanıcıya göre karar verir; bu yüzden ondan sonra eklenir (aynı sıradaki
             // filtreler ekleniş sırasını korur).
@@ -168,6 +172,7 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()   // bkz. webFilterChain
                 .requestMatchers(HttpMethod.GET,
                         "/api/v1/features",
                         "/api/v1/pickup-points",
@@ -213,6 +218,9 @@ public class SecurityConfig {
             // Kaba kuvvet denemeleri kimlik doğrulamaya ulaşmadan durdurulur
             .addFilterBefore(new LoginRateLimitFilter(attempts), UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> {
+                // Canlı akış (SSE) kapanırken istek zincirden ikinci kez geçer. İlk geçişte yetkisi denetlendi;
+                // üye bu arada çıkış yaptıysa ikinci denetim yanıt gönderilmişken hata fırlatıp günlüğü dolduruyordu.
+                auth.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll();
                 // H2 konsolu yalnızca açıkken (geliştirme) erişilebilir; üretimde kural hiç eklenmez
                 if (h2ConsoleEnabled) auth.requestMatchers("/h2/**").permitAll();
                 auth

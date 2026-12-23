@@ -140,7 +140,7 @@ public class AdminService {
 
         notifications.notify(u, "belge", note == null
                 ? "Öğrenci belgen doğrulanamadı. Profilinden yeni bir belgeyle tekrar başvurabilirsin."
-                : "Öğrenci belgen doğrulanamadı: " + note + " Profilinden tekrar başvurabilirsin.",
+                : "Öğrenci belgen doğrulanamadı: " + note + (note.matches("(?s).*[.!?…]") ? "" : ".") + " Profilinden tekrar başvurabilirsin.",
                 "/profil/ogrenci");
         return u;
     }
@@ -172,7 +172,7 @@ public class AdminService {
             authTokens.saveAll(openTokens);
         }
         notifications.notify(u, "hesap",
-                "Öğrenci statünüz yönetim tarafından kaldırıldı.",
+                "Öğrenci statün yönetim tarafından kaldırıldı.",
                 "/profil/ogrenci");
         return u;
     }
@@ -247,6 +247,8 @@ public class AdminService {
         if (blocked)
             mail.send(u.getEmail(), "Hesabın askıya alındı", "hesap-askida",
                     java.util.Map.of("ad", u.getName(), "gerekce", gerekce));
+        else // Üye çıkış yapmış durumda: uygulama içi bildirimi giriş yapmadan göremez
+            mail.send(u.getEmail(), "Hesabın yeniden açıldı", "hesap-aktif", java.util.Map.of("ad", u.getName()));
         notifications.notify(u, "hesap", blocked
                 ? "Hesabın yönetim tarafından askıya alındı. Gerekçe: " + gerekce
                 : "Hesabının askısı kaldırıldı; tekrar giriş yapabilirsin.",

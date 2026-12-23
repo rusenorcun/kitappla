@@ -27,9 +27,12 @@ public class AuthController {
     private final Features features;
     private final app.kitappla.service.DocumentService documentService;
     private final app.kitappla.config.Yasal yasal;
+    private final app.kitappla.security.KayitSiniri kayitSiniri;
 
     public AuthController(UserService userService, LoginAttemptService attempts, Features features,
-                          app.kitappla.service.DocumentService documentService, app.kitappla.config.Yasal yasal) {
+                          app.kitappla.service.DocumentService documentService, app.kitappla.config.Yasal yasal,
+                          app.kitappla.security.KayitSiniri kayitSiniri) {
+        this.kayitSiniri = kayitSiniri;
         this.yasal = yasal;
         this.userService = userService;
         this.attempts = attempts;
@@ -60,8 +63,13 @@ public class AuthController {
                            @RequestParam(required = false) String documentNo,
                            @RequestParam(required = false) MultipartFile document,
                            @RequestParam(required = false, defaultValue = "false") boolean acceptedTerms,
+                           @RequestParam(required = false) String webSitesi,
+                           jakarta.servlet.http.HttpServletRequest request,
                             Model model,
                             org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+        // Ekranda görünmeyen alanı yalnızca formu körlemesine dolduran botlar doldurur; başarılı sanıp uzaklaşsınlar.
+        if (webSitesi != null && !webSitesi.isBlank()) return "redirect:/login?kayit";
+
         // Belgeli başvuru kapalıyken kayıt formunda bu alanlar hiç gösterilmez;
         // gönderilseler bile dikkate alınmazlar.
         if (!features.isDocument()) wantsStudent = false;
@@ -70,6 +78,8 @@ public class AuthController {
         try {
             if (!acceptedTerms)
                 throw new IllegalArgumentException(app.kitappla.api.dto.RegisterBody.KOSUL_ONAYI);
+            if (kayitSiniri.doldu(request.getRemoteAddr()))
+                throw new IllegalStateException(app.kitappla.security.KayitSiniri.MESAJ);
             if (wantsStudent && document != null && !document.isEmpty()) {
                 documentPath = documentService.save(document);
             }
@@ -81,6 +91,7 @@ public class AuthController {
             }
             var registered = userService.register(name, email, password, address, phone, School.of(school),
                     wantsStudent, level, documentNo, documentPath, false, yasal.getSurum());
+            kayitSiniri.kaydet(request.getRemoteAddr());
             String mesaj = userService.registrationMessage(registered);
             if (mesaj != null) ra.addFlashAttribute("basari", mesaj);
             return "redirect:/login?kayit";
